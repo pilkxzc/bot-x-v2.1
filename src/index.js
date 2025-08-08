@@ -48,6 +48,11 @@ class AntidetectBrowser {
     }
 
     setupRoutes() {
+        // Додавання менеджерів до req.app.locals для доступу в API
+        this.app.locals.profileManager = this.profileManager;
+        this.app.locals.browserManager = this.browserManager;
+        this.app.locals.twitterBot = this.twitterBot;
+        
         // API маршрути
         this.app.use('/api', apiRoutes);
         

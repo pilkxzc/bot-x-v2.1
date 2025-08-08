@@ -394,8 +394,8 @@ router.post('/twitter/auto-like-hashtag', async (req, res, next) => {
 router.get('/proxies', async (req, res, next) => {
     try {
         const profileManager = req.app.locals.profileManager;
-        // Тут потрібно додати метод для отримання всіх проксі
-        res.json([]);
+        const proxies = await profileManager.getAllProxies();
+        res.json(proxies);
     } catch (error) {
         next(error);
     }
@@ -412,6 +412,16 @@ router.post('/proxies', async (req, res, next) => {
         const profileManager = req.app.locals.profileManager;
         const proxy = await profileManager.addProxy({ host, port, type, username, password });
         res.status(201).json(proxy);
+    } catch (error) {
+        next(error);
+    }
+});
+
+router.delete('/proxies/:id', async (req, res, next) => {
+    try {
+        const profileManager = req.app.locals.profileManager;
+        await profileManager.deleteProxy(req.params.id);
+        res.json({ message: 'Proxy deleted successfully' });
     } catch (error) {
         next(error);
     }

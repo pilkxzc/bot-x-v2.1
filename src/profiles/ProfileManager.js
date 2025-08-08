@@ -487,6 +487,45 @@ class ProfileManager {
         });
     }
 
+    // Отримання всіх проксі
+    async getAllProxies() {
+        return new Promise((resolve, reject) => {
+            this.db.all('SELECT * FROM proxies ORDER BY created_at DESC', (err, rows) => {
+                if (err) {
+                    reject(err);
+                } else {
+                    const proxies = rows.map(row => ({
+                        id: row.id,
+                        host: row.host,
+                        port: row.port,
+                        type: row.type,
+                        username: row.username,
+                        password: row.password ? this.decrypt(row.password) : null,
+                        isActive: row.is_active === 1,
+                        lastUsed: row.last_used,
+                        successCount: row.success_count,
+                        failCount: row.fail_count,
+                        createdAt: row.created_at
+                    }));
+                    resolve(proxies);
+                }
+            });
+        });
+    }
+
+    // Видалення проксі
+    async deleteProxy(proxyId) {
+        return new Promise((resolve, reject) => {
+            this.db.run('DELETE FROM proxies WHERE id = ?', [proxyId], function(err) {
+                if (err) {
+                    reject(err);
+                } else {
+                    resolve({ id: proxyId });
+                }
+            });
+        });
+    }
+
     // Закриття з'єднання з базою даних
     async close() {
         return new Promise((resolve) => {
