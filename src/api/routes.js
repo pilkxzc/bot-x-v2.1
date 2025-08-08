@@ -394,8 +394,8 @@ router.post('/twitter/auto-like-hashtag', async (req, res, next) => {
 // Проксі API
 router.get('/proxies', async (req, res, next) => {
     try {
-        const profileManager = req.app.locals.profileManager;
-        const proxies = await profileManager.getAllProxies();
+        const proxyManager = req.app.locals.proxyManager;
+        const proxies = proxyManager.getAllProxies();
         res.json(proxies);
     } catch (error) {
         next(error);
@@ -410,8 +410,8 @@ router.post('/proxies', async (req, res, next) => {
             return res.status(400).json({ error: 'Host and port are required' });
         }
         
-        const profileManager = req.app.locals.profileManager;
-        const proxy = await profileManager.addProxy({ host, port, type, username, password });
+        const proxyManager = req.app.locals.proxyManager;
+        const proxy = await proxyManager.addProxy({ host, port, type, username, password });
         res.status(201).json(proxy);
     } catch (error) {
         next(error);
@@ -420,9 +420,158 @@ router.post('/proxies', async (req, res, next) => {
 
 router.delete('/proxies/:id', async (req, res, next) => {
     try {
-        const profileManager = req.app.locals.profileManager;
-        await profileManager.deleteProxy(req.params.id);
+        const proxyManager = req.app.locals.proxyManager;
+        await proxyManager.deleteProxy(req.params.id);
         res.json({ message: 'Proxy deleted successfully' });
+    } catch (error) {
+        next(error);
+    }
+});
+
+// Test individual proxy
+router.post('/proxies/:id/test', async (req, res, next) => {
+    try {
+        const proxyManager = req.app.locals.proxyManager;
+        const result = await proxyManager.testProxy(req.params.id);
+        res.json({ working: result.success });
+    } catch (error) {
+        res.json({ working: false, error: error.message });
+    }
+});
+
+// Bulk add proxies
+router.post('/proxies/bulk', async (req, res, next) => {
+    try {
+        const { proxies } = req.body;
+        const proxyManager = req.app.locals.proxyManager;
+        
+        if (!Array.isArray(proxies)) {
+            return res.status(400).json({ error: 'Proxies must be an array' });
+        }
+        
+        let added = 0;
+        for (const proxyData of proxies) {
+            try {
+                await proxyManager.addProxy(proxyData);
+                added++;
+            } catch (error) {
+                logger.error(`Failed to add proxy ${proxyData.host}:${proxyData.port}:`, error.message);
+            }
+        }
+        
+        res.json({ added, total: proxies.length });
+    } catch (error) {
+        next(error);
+    }
+});
+
+// Test all proxies
+router.post('/proxies/test-all', async (req, res, next) => {
+    try {
+        const proxyManager = req.app.locals.proxyManager;
+        const proxies = proxyManager.getAllProxies();
+        let tested = 0;
+        let working = 0;
+        let failed = 0;
+        
+        for (const proxy of proxies) {
+            try {
+                const result = await proxyManager.testProxy(proxy.id);
+                if (result.success) working++;
+                else failed++;
+                tested++;
+            } catch (error) {
+                failed++;
+                tested++;
+            }
+        }
+        
+        res.json({ tested, working, failed });
+    } catch (error) {
+        next(error);
+    }
+});
+
+// Cleanup non-working proxies
+router.post('/proxies/cleanup', async (req, res, next) => {
+    try {
+        const proxyManager = req.app.locals.proxyManager;
+        const proxies = proxyManager.getAllProxies();
+        let removed = 0;
+        
+        for (const proxy of proxies) {
+            try {
+                const result = await proxyManager.testProxy(proxy.id);
+                if (!result.success) {
+                    await proxyManager.deleteProxy(proxy.id);
+                    removed++;
+                }
+            } catch (error) {
+                // If test fails, remove the proxy
+                await proxyManager.deleteProxy(proxy.id);
+                removed++;
+            }
+        }
+        
+        res.json({ removed });
+    } catch (error) {
+        next(error);
+    }
+});
+
+// Bulk delete proxies
+router.post('/proxies/bulk-delete', async (req, res, next) => {
+    try {
+        const { proxyIds } = req.body;
+        const proxyManager = req.app.locals.proxyManager;
+        
+        if (!Array.isArray(proxyIds)) {
+            return res.status(400).json({ error: 'Proxy IDs must be an array' });
+        }
+        
+        let deleted = 0;
+        for (const proxyId of proxyIds) {
+            try {
+                await proxyManager.deleteProxy(proxyId);
+                deleted++;
+            } catch (error) {
+                logger.error(`Failed to delete proxy ${proxyId}:`, error.message);
+            }
+        }
+        
+        res.json({ deleted, total: proxyIds.length });
+    } catch (error) {
+        next(error);
+    }
+});
+
+// Bulk test proxies
+router.post('/proxies/bulk-test', async (req, res, next) => {
+    try {
+        const { proxyIds } = req.body;
+        const proxyManager = req.app.locals.proxyManager;
+        
+        if (!Array.isArray(proxyIds)) {
+            return res.status(400).json({ error: 'Proxy IDs must be an array' });
+        }
+        
+        let tested = 0;
+        let working = 0;
+        let failed = 0;
+        
+        for (const proxyId of proxyIds) {
+            try {
+                const result = await proxyManager.testProxy(proxyId);
+                if (result.success) working++;
+                else failed++;
+                tested++;
+            } catch (error) {
+                failed++;
+                tested++;
+            }
+        }
+        
+        res.json({ tested, working, failed });
     } catch (error) {
         next(error);
     }
@@ -435,16 +584,29 @@ router.get('/stats', async (req, res, next) => {
         const twitterBot = req.app.locals.twitterBot;
         const quantumProfileManager = req.app.locals.quantumProfileManager;
         
+        // Get stats with error handling for each component
+        const browserStats = browserManager.getStats();
+        const twitterStats = twitterBot.getStats();
+        const quantumStats = await quantumProfileManager.getQuantumProfilesStats().catch(err => {
+            logger.error('Error getting quantum stats:', err);
+            return { total: 0, active: 0, inactive: 0 };
+        });
+        
         const stats = {
-            browser: browserManager.getStats(),
-            twitter: twitterBot.getStats(),
-            quantum: quantumProfileManager.getQuantumProfilesStats(),
+            browser: browserStats,
+            twitter: twitterStats,
+            quantum: quantumStats,
             timestamp: new Date().toISOString()
         };
         
         res.json(stats);
     } catch (error) {
-        next(error);
+        logger.error('Error in /stats endpoint:', error);
+        res.status(500).json({ 
+            error: 'Failed to get stats',
+            details: error.message,
+            timestamp: new Date().toISOString()
+        });
     }
 });
 

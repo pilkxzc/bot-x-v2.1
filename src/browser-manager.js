@@ -797,6 +797,57 @@ class BrowserManager {
             throw error;
         }
     }
+
+    // Закриття всіх браузерів
+    async closeAll() {
+        try {
+            const browserIds = Array.from(this.browsers.keys());
+            const closePromises = browserIds.map(browserId => this.closeBrowser(browserId));
+            
+            await Promise.all(closePromises);
+            console.log(`✅ All browsers closed (${browserIds.length})`);
+        } catch (error) {
+            console.error('❌ Error closing all browsers:', error);
+            throw error;
+        }
+    }
+
+    // Отримання статистики браузерів
+    getStats() {
+        try {
+            const browsers = Array.from(this.browsers.values());
+            const activeBrowsers = browsers.filter(browser => browser.status === 'active');
+            const inactiveBrowsers = browsers.filter(browser => browser.status === 'inactive');
+            
+            return {
+                total: browsers.length,
+                active: activeBrowsers.length,
+                inactive: inactiveBrowsers.length,
+                profiles: browsers.map(browser => browser.profile?.name || 'Unknown').filter((name, index, arr) => arr.indexOf(name) === index),
+                lastActivity: browsers.length > 0 ? Math.max(...browsers.map(browser => browser.createdAt || 0)) : null
+            };
+        } catch (error) {
+            console.error('❌ Get stats error:', error);
+            return {
+                total: 0,
+                active: 0,
+                inactive: 0,
+                profiles: [],
+                lastActivity: null
+            };
+        }
+    }
+
+    // Отримання активних профілів
+    getActiveProfiles() {
+        try {
+            const browsers = Array.from(this.browsers.values());
+            return browsers.filter(browser => browser.status === 'active');
+        } catch (error) {
+            console.error('❌ Get active profiles error:', error);
+            return [];
+        }
+    }
 }
 
 module.exports = BrowserManager; 

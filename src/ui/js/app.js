@@ -7,105 +7,418 @@ let logs = [];
 
 // Ініціалізація додатку
 document.addEventListener('DOMContentLoaded', function() {
-    initializeSocket();
-    setupEventListeners();
-    loadInitialData();
-    startAutoRefresh();
+    try {
+        console.log('App.js: DOM loaded, initializing...');
+        initializeSocket();
+        setupEventListeners();
+        loadInitialData();
+        startAutoRefresh();
+        console.log('App.js: Initialization complete');
+    } catch (error) {
+        console.error('App.js: Error during initialization:', error);
+    }
 });
 
 // Ініціалізація WebSocket з'єднання
 function initializeSocket() {
-    socket = io();
-    
-    socket.on('connect', () => {
-        console.log('Connected to server');
-        updateConnectionStatus(true);
-    });
-    
-    socket.on('disconnect', () => {
-        console.log('Disconnected from server');
-        updateConnectionStatus(false);
-    });
-    
-    // Обробка подій від сервера
-    socket.on('profiles-list', (profilesList) => {
-        profiles = profilesList;
-        renderProfiles();
-        updateProfileSelect();
-    });
-    
-    socket.on('profile-created', (profile) => {
-        showNotification('Profile created successfully!', 'success');
-        loadProfiles();
-    });
-    
-    socket.on('bot-started', (data) => {
-        showNotification(`Bot started with session ID: ${data.sessionId}`, 'success');
-        loadBotStatus();
-    });
-    
-    socket.on('bot-stopped', (data) => {
-        showNotification(`Bot stopped: ${data.sessionId}`, 'info');
-        loadBotStatus();
-    });
-    
-    socket.on('bot-status', (status) => {
-        activeSessions = status;
-        renderActiveSessions();
-        updateStats();
-    });
-    
-    socket.on('profiles-updated', () => {
-        loadProfiles();
-    });
-    
-    socket.on('bot-status-updated', () => {
-        loadBotStatus();
-    });
-    
-    socket.on('error', (error) => {
-        showNotification(error.message, 'error');
-    });
+    try {
+        console.log('App.js: Initializing socket...');
+        socket = io();
+        
+        socket.on('connect', () => {
+            console.log('Connected to server');
+            updateConnectionStatus(true);
+        });
+        
+        socket.on('disconnect', () => {
+            console.log('Disconnected from server');
+            updateConnectionStatus(false);
+        });
+        
+        // Обробка подій від сервера
+        socket.on('profiles-list', (profilesList) => {
+            profiles = profilesList;
+            renderProfiles();
+            updateProfileSelect();
+        });
+        
+        socket.on('profile-created', (profile) => {
+            showNotification('Profile created successfully!', 'success');
+            loadProfiles();
+        });
+        
+        socket.on('bot-started', (data) => {
+            showNotification(`Bot started with session ID: ${data.sessionId}`, 'success');
+            loadBotStatus();
+        });
+        
+        socket.on('bot-stopped', (data) => {
+            showNotification(`Bot stopped: ${data.sessionId}`, 'info');
+            loadBotStatus();
+        });
+        
+        socket.on('bot-status', (status) => {
+            activeSessions = status;
+            renderActiveSessions();
+        });
+        
+        socket.on('profiles-updated', () => {
+            loadProfiles();
+        });
+        
+        socket.on('bot-status-updated', () => {
+            loadBotStatus();
+        });
+        
+        socket.on('stats-updated', (stats) => {
+            updateStats(stats);
+        });
+        
+        // Quantum profile events
+        socket.on('quantum-profiles-list', (profilesList) => {
+            quantumProfiles = profilesList;
+            renderQuantumProfiles();
+            updateQuantumProfileSelect();
+        });
+        
+        socket.on('quantum-profile-created', (profile) => {
+            showNotification('Quantum profile created successfully!', 'success');
+            loadQuantumProfiles();
+        });
+        
+        socket.on('quantum-profiles-updated', () => {
+            loadQuantumProfiles();
+        });
+        
+        socket.on('error', (error) => {
+            showNotification(error.message, 'error');
+        });
+    } catch (error) {
+        console.error('App.js: Error initializing socket:', error);
+    }
 }
 
 // Налаштування обробників подій
 function setupEventListeners() {
+    console.log('Setting up event listeners...');
+    
     // Tab navigation
     document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.addEventListener('click', (e) => {
+            console.log('Tab button clicked:', e.target.dataset.tab);
             const tab = e.target.dataset.tab;
             switchTab(tab);
         });
     });
     
     // Profile management
-    document.getElementById('createProfileBtn').addEventListener('click', showCreateProfileModal);
-    document.getElementById('closeProfileModal').addEventListener('click', hideCreateProfileModal);
-    document.getElementById('cancelProfile').addEventListener('click', hideCreateProfileModal);
-    document.getElementById('profileForm').addEventListener('submit', createProfile);
+    const createProfileBtn = document.getElementById('createProfileBtn');
+    if (createProfileBtn) {
+        createProfileBtn.addEventListener('click', () => {
+            console.log('Create profile button clicked');
+            showCreateProfileModal();
+        });
+    } else {
+        console.error('createProfileBtn not found');
+    }
+    
+    const closeProfileModal = document.getElementById('closeProfileModal');
+    if (closeProfileModal) {
+        closeProfileModal.addEventListener('click', () => {
+            console.log('Close profile modal clicked');
+            hideCreateProfileModal();
+        });
+    } else {
+        console.error('closeProfileModal not found');
+    }
+    
+    const cancelProfile = document.getElementById('cancelProfile');
+    if (cancelProfile) {
+        cancelProfile.addEventListener('click', () => {
+            console.log('Cancel profile clicked');
+            hideCreateProfileModal();
+        });
+    } else {
+        console.error('cancelProfile not found');
+    }
+    
+    const profileForm = document.getElementById('profileForm');
+    if (profileForm) {
+        profileForm.addEventListener('submit', (e) => {
+            console.log('Profile form submitted');
+            createProfile(e);
+        });
+    } else {
+        console.error('profileForm not found');
+    }
     
     // Proxy management
-    document.getElementById('deleteAllProxiesBtn').addEventListener('click', deleteAllProxies);
-    document.getElementById('addProxyBtn').addEventListener('click', showAddProxyModal);
-    document.getElementById('closeProxyModal').addEventListener('click', hideAddProxyModal);
-    document.getElementById('cancelProxy').addEventListener('click', hideAddProxyModal);
-    document.getElementById('proxyForm').addEventListener('submit', addProxy);
+    const deleteAllProxiesBtn = document.getElementById('deleteAllProxiesBtn');
+    if (deleteAllProxiesBtn) {
+        deleteAllProxiesBtn.addEventListener('click', () => {
+            console.log('Delete all proxies button clicked');
+            deleteAllProxies();
+        });
+    } else {
+        console.error('deleteAllProxiesBtn not found');
+    }
+    
+    const addProxyBtn = document.getElementById('addProxyBtn');
+    if (addProxyBtn) {
+        addProxyBtn.addEventListener('click', () => {
+            console.log('Add proxy button clicked');
+            showAddProxyModal();
+        });
+    } else {
+        console.error('addProxyBtn not found');
+    }
+    
+    const closeProxyModal = document.getElementById('closeProxyModal');
+    if (closeProxyModal) {
+        closeProxyModal.addEventListener('click', () => {
+            console.log('Close proxy modal clicked');
+            hideAddProxyModal();
+        });
+    } else {
+        console.error('closeProxyModal not found');
+    }
+    
+    const cancelProxy = document.getElementById('cancelProxy');
+    if (cancelProxy) {
+        cancelProxy.addEventListener('click', () => {
+            console.log('Cancel proxy clicked');
+            hideAddProxyModal();
+        });
+    } else {
+        console.error('cancelProxy not found');
+    }
+    
+    const proxyForm = document.getElementById('proxyForm');
+    if (proxyForm) {
+        proxyForm.addEventListener('submit', (e) => {
+            console.log('Proxy form submitted');
+            addProxy(e);
+        });
+    } else {
+        console.error('proxyForm not found');
+    }
+    
+    // Additional proxy management buttons
+    const bulkAddProxiesBtn = document.getElementById('bulkAddProxiesBtn');
+    if (bulkAddProxiesBtn) {
+        bulkAddProxiesBtn.addEventListener('click', () => {
+            console.log('Bulk add proxies button clicked');
+            showBulkAddProxiesModal();
+        });
+    } else {
+        console.error('bulkAddProxiesBtn not found');
+    }
+    
+    const importProxiesBtn = document.getElementById('importProxiesBtn');
+    if (importProxiesBtn) {
+        importProxiesBtn.addEventListener('click', () => {
+            console.log('Import proxies button clicked');
+            importProxies();
+        });
+    } else {
+        console.error('importProxiesBtn not found');
+    }
+    
+    const exportProxiesBtn = document.getElementById('exportProxiesBtn');
+    if (exportProxiesBtn) {
+        exportProxiesBtn.addEventListener('click', () => {
+            console.log('Export proxies button clicked');
+            exportProxies();
+        });
+    } else {
+        console.error('exportProxiesBtn not found');
+    }
+    
+    const testAllProxiesBtn = document.getElementById('testAllProxiesBtn');
+    if (testAllProxiesBtn) {
+        testAllProxiesBtn.addEventListener('click', () => {
+            console.log('Test all proxies button clicked');
+            testAllProxies();
+        });
+    } else {
+        console.error('testAllProxiesBtn not found');
+    }
+    
+    const cleanupProxiesBtn = document.getElementById('cleanupProxiesBtn');
+    if (cleanupProxiesBtn) {
+        cleanupProxiesBtn.addEventListener('click', () => {
+            console.log('Cleanup proxies button clicked');
+            cleanupProxies();
+        });
+    } else {
+        console.error('cleanupProxiesBtn not found');
+    }
+    
+    const bulkDeleteProxiesBtn = document.getElementById('bulkDeleteProxiesBtn');
+    if (bulkDeleteProxiesBtn) {
+        bulkDeleteProxiesBtn.addEventListener('click', () => {
+            console.log('Bulk delete proxies button clicked');
+            bulkDeleteProxies();
+        });
+    } else {
+        console.error('bulkDeleteProxiesBtn not found');
+    }
+    
+    const bulkTestProxiesBtn = document.getElementById('bulkTestProxiesBtn');
+    if (bulkTestProxiesBtn) {
+        bulkTestProxiesBtn.addEventListener('click', () => {
+            console.log('Bulk test proxies button clicked');
+            bulkTestProxies();
+        });
+    } else {
+        console.error('bulkTestProxiesBtn not found');
+    }
+    
+    const selectAllProxies = document.getElementById('selectAllProxies');
+    if (selectAllProxies) {
+        selectAllProxies.addEventListener('change', (e) => {
+            console.log('Select all proxies checkbox changed');
+            toggleSelectAllProxies(e.target.checked);
+        });
+    } else {
+        console.error('selectAllProxies not found');
+    }
     
     // Quantum profile management
-    document.getElementById('createQuantumProfileBtn').addEventListener('click', showCreateQuantumProfileModal);
-    document.getElementById('closeQuantumProfileModal').addEventListener('click', hideCreateQuantumProfileModal);
-    document.getElementById('cancelQuantumProfile').addEventListener('click', hideCreateQuantumProfileModal);
-    document.getElementById('quantumProfileForm').addEventListener('submit', createQuantumProfile);
+    const createQuantumProfileBtn = document.getElementById('createQuantumProfileBtn');
+    if (createQuantumProfileBtn) {
+        createQuantumProfileBtn.addEventListener('click', () => {
+            console.log('Create quantum profile button clicked');
+            showCreateQuantumProfileModal();
+        });
+    } else {
+        console.error('createQuantumProfileBtn not found');
+    }
+    
+    const closeQuantumProfileModal = document.getElementById('closeQuantumProfileModal');
+    if (closeQuantumProfileModal) {
+        closeQuantumProfileModal.addEventListener('click', () => {
+            console.log('Close quantum profile modal clicked');
+            hideCreateQuantumProfileModal();
+        });
+    } else {
+        console.error('closeQuantumProfileModal not found');
+    }
+    
+    const cancelQuantumProfile = document.getElementById('cancelQuantumProfile');
+    if (cancelQuantumProfile) {
+        cancelQuantumProfile.addEventListener('click', () => {
+            console.log('Cancel quantum profile clicked');
+            hideCreateQuantumProfileModal();
+        });
+    } else {
+        console.error('cancelQuantumProfile not found');
+    }
+    
+    const quantumProfileForm = document.getElementById('quantumProfileForm');
+    if (quantumProfileForm) {
+        quantumProfileForm.addEventListener('submit', (e) => {
+            console.log('Quantum profile form submitted');
+            createQuantumProfile(e);
+        });
+    } else {
+        console.error('quantumProfileForm not found');
+    }
     
     // Bot control
-    document.getElementById('botForm').addEventListener('submit', startBot);
-    document.getElementById('actionType').addEventListener('change', updateActionParams);
+    const botForm = document.getElementById('botForm');
+    if (botForm) {
+        botForm.addEventListener('submit', (e) => {
+            console.log('Bot form submitted');
+            startBot(e);
+        });
+    } else {
+        console.error('botForm not found');
+    }
+    
+    const actionType = document.getElementById('actionType');
+    if (actionType) {
+        actionType.addEventListener('change', () => {
+            console.log('Action type changed');
+            updateActionParams();
+        });
+    } else {
+        console.error('actionType not found');
+    }
     
     // Refresh button
-    document.getElementById('refreshBtn').addEventListener('click', refreshData);
+    const refreshBtn = document.getElementById('refreshBtn');
+    if (refreshBtn) {
+        refreshBtn.addEventListener('click', () => {
+            console.log('Refresh button clicked');
+            refreshData();
+        });
+    } else {
+        console.error('refreshBtn not found');
+    }
     
     // Clear logs
-    document.getElementById('clearLogsBtn').addEventListener('click', clearLogs);
+    const clearLogsBtn = document.getElementById('clearLogsBtn');
+    if (clearLogsBtn) {
+        clearLogsBtn.addEventListener('click', () => {
+            console.log('Clear logs button clicked');
+            clearLogs();
+        });
+    } else {
+        console.error('clearLogsBtn not found');
+    }
+    
+    // Event delegation for dynamically created buttons
+    document.addEventListener('click', (e) => {
+        const action = e.target.closest('[data-action]')?.dataset.action;
+        if (!action) return;
+        
+        console.log('Event delegation caught action:', action);
+        
+        switch (action) {
+            case 'edit-profile':
+                const profileId = e.target.closest('[data-action]').dataset.profileId;
+                editProfile(profileId);
+                break;
+            case 'delete-profile':
+                const deleteProfileId = e.target.closest('[data-action]').dataset.profileId;
+                deleteProfile(deleteProfileId);
+                break;
+            case 'stop-bot':
+                const sessionId = e.target.closest('[data-action]').dataset.sessionId;
+                stopBot(sessionId);
+                break;
+            case 'test-proxy':
+                const testProxyId = e.target.closest('[data-action]').dataset.proxyId;
+                testProxy(testProxyId);
+                break;
+            case 'delete-proxy':
+                const deleteProxyId = e.target.closest('[data-action]').dataset.proxyId;
+                deleteProxy(deleteProxyId);
+                break;
+            case 'activate-quantum-profile':
+                const activateProfileId = e.target.closest('[data-action]').dataset.profileId;
+                activateQuantumProfile(activateProfileId);
+                break;
+            case 'deactivate-quantum-profile':
+                const deactivateProfileId = e.target.closest('[data-action]').dataset.profileId;
+                deactivateQuantumProfile(deactivateProfileId);
+                break;
+            case 'edit-quantum-profile':
+                const editQuantumProfileId = e.target.closest('[data-action]').dataset.profileId;
+                editQuantumProfile(editQuantumProfileId);
+                break;
+            case 'delete-quantum-profile':
+                const deleteQuantumProfileId = e.target.closest('[data-action]').dataset.profileId;
+                deleteQuantumProfile(deleteQuantumProfileId);
+                break;
+            case 'close-notification':
+                e.target.closest('[data-action]').parentElement.parentElement.remove();
+                break;
+        }
+    });
+    
+    console.log('Event listeners setup complete');
 }
 
 // Переключення між вкладками
@@ -224,10 +537,10 @@ function renderProfiles() {
                 ${new Date(profile.createdAt).toLocaleDateString()}
             </td>
             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                <button onclick="editProfile('${profile.id}')" class="text-indigo-600 hover:text-indigo-900 mr-3">
+                <button data-action="edit-profile" data-profile-id="${profile.id}" class="text-indigo-600 hover:text-indigo-900 mr-3">
                     <i class="fas fa-edit"></i>
                 </button>
-                <button onclick="deleteProfile('${profile.id}')" class="text-red-600 hover:text-red-900">
+                <button data-action="delete-profile" data-profile-id="${profile.id}" class="text-red-600 hover:text-red-900">
                     <i class="fas fa-trash"></i>
                 </button>
             </td>
@@ -251,17 +564,36 @@ function updateProfileSelect() {
 
 // Показ модального вікна створення профілю
 function showCreateProfileModal() {
-    document.getElementById('createProfileModal').classList.remove('hidden');
+    console.log('showCreateProfileModal called');
+    const modal = document.getElementById('createProfileModal');
+    if (modal) {
+        modal.style.display = 'block';
+        console.log('Profile modal shown');
+    } else {
+        console.error('createProfileModal not found');
+    }
 }
 
 // Приховування модального вікна створення профілю
 function hideCreateProfileModal() {
-    document.getElementById('createProfileModal').classList.add('hidden');
-    document.getElementById('profileForm').reset();
+    console.log('hideCreateProfileModal called');
+    const modal = document.getElementById('createProfileModal');
+    if (modal) {
+        modal.style.display = 'none';
+        console.log('Profile modal hidden');
+    } else {
+        console.error('createProfileModal not found');
+    }
+    
+    const form = document.getElementById('profileForm');
+    if (form) {
+        form.reset();
+    }
 }
 
 // Створення профілю
 function createProfile(e) {
+    console.log('createProfile function called');
     e.preventDefault();
     
     const formData = {
@@ -271,6 +603,7 @@ function createProfile(e) {
         password: document.getElementById('profilePassword').value
     };
     
+    console.log('Profile form data:', formData);
     socket.emit('create-profile', formData);
     hideCreateProfileModal();
 }
@@ -354,7 +687,7 @@ function renderActiveSessions() {
                 </div>
             </div>
             <div class="mt-3 flex justify-end">
-                <button onclick="stopBot('${session.id}')" class="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded text-sm">
+                <button data-action="stop-bot" data-session-id="${session.id}" class="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded text-sm">
                     Stop
                 </button>
             </div>
@@ -485,7 +818,10 @@ function renderProxies(proxies) {
     proxies.forEach(proxy => {
         const row = document.createElement('tr');
         row.innerHTML = `
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${proxy.host}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                <input type="checkbox" class="proxy-checkbox mr-3" value="${proxy.id}" onchange="updateSelectedProxiesCount(); updateBulkActionButtons();">
+                ${proxy.host}
+            </td>
             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${proxy.port}</td>
             <td class="px-6 py-4 whitespace-nowrap">
                 <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
@@ -495,29 +831,57 @@ function renderProxies(proxies) {
                 </span>
             </td>
             <td class="px-6 py-4 whitespace-nowrap">
-                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
-                    Active
+                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                    proxy.status === 'working' ? 'bg-green-100 text-green-800' : 
+                    proxy.status === 'failed' ? 'bg-red-100 text-red-800' : 'bg-gray-100 text-gray-800'
+                }">
+                    ${proxy.status || 'Unknown'}
                 </span>
             </td>
             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                <button onclick="deleteProxy(${proxy.id})" class="text-red-600 hover:text-red-900">
+                <button data-action="test-proxy" data-proxy-id="${proxy.id}" class="text-blue-600 hover:text-blue-900 mr-3" title="Test Proxy">
+                    <i class="fas fa-vial"></i>
+                </button>
+                <button data-action="delete-proxy" data-proxy-id="${proxy.id}" class="text-red-600 hover:text-red-900" title="Delete Proxy">
                     <i class="fas fa-trash"></i>
                 </button>
             </td>
         `;
         tbody.appendChild(row);
     });
+    
+    // Update counters and buttons
+    updateSelectedProxiesCount();
+    updateBulkActionButtons();
 }
 
 // Показ модального вікна додавання проксі
 function showAddProxyModal() {
-    document.getElementById('addProxyModal').classList.remove('hidden');
+    console.log('showAddProxyModal called');
+    const modal = document.getElementById('addProxyModal');
+    if (modal) {
+        modal.style.display = 'block';
+        console.log('Proxy modal shown');
+    } else {
+        console.error('addProxyModal not found');
+    }
 }
 
 // Приховування модального вікна додавання проксі
 function hideAddProxyModal() {
-    document.getElementById('addProxyModal').classList.add('hidden');
-    document.getElementById('proxyForm').reset();
+    console.log('hideAddProxyModal called');
+    const modal = document.getElementById('addProxyModal');
+    if (modal) {
+        modal.style.display = 'none';
+        console.log('Proxy modal hidden');
+    } else {
+        console.error('addProxyModal not found');
+    }
+    
+    const form = document.getElementById('proxyForm');
+    if (form) {
+        form.reset();
+    }
 }
 
 // Додавання проксі
@@ -547,6 +911,25 @@ function addProxy(e) {
     })
     .catch(error => {
         showNotification('Failed to add proxy', 'error');
+    });
+}
+
+// Тестування проксі
+function testProxy(proxyId) {
+    fetch(`/api/proxies/${proxyId}/test`, {
+        method: 'POST'
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.working) {
+            showNotification('Proxy is working!', 'success');
+        } else {
+            showNotification('Proxy test failed', 'error');
+        }
+        loadProxies(); // Refresh to show updated status
+    })
+    .catch(error => {
+        showNotification('Failed to test proxy', 'error');
     });
 }
 
@@ -600,6 +983,331 @@ function deleteAllProxies() {
             showNotification('Failed to load proxies', 'error');
             console.error('Error loading proxies:', error);
         });
+}
+
+// === ADVANCED PROXY MANAGEMENT ===
+
+// Показ модального вікна для масового додавання проксі
+function showBulkAddProxiesModal() {
+    console.log('showBulkAddProxiesModal called');
+    const modal = document.getElementById('bulkAddProxiesModal');
+    if (modal) {
+        modal.style.display = 'block';
+        console.log('Bulk add proxies modal shown');
+    } else {
+        console.error('bulkAddProxiesModal not found');
+        // Create modal dynamically if it doesn't exist
+        createBulkAddProxiesModal();
+    }
+}
+
+// Створення модального вікна для масового додавання проксі
+function createBulkAddProxiesModal() {
+    const modal = document.createElement('div');
+    modal.id = 'bulkAddProxiesModal';
+    modal.className = 'modal';
+    modal.innerHTML = `
+        <div class="modal-content">
+            <div class="flex justify-between items-center p-6 border-b">
+                <h3 class="text-lg font-semibold text-gray-900">Bulk Add Proxies</h3>
+                <button id="closeBulkAddProxiesModal" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="form-label">Proxy List (one per line)</label>
+                    <textarea id="bulkProxyList" class="form-input" rows="10" placeholder="Format: host:port:username:password&#10;Example:&#10;127.0.0.1:8080:user:pass&#10;192.168.1.1:3128"></textarea>
+                </div>
+                
+                <div class="flex justify-end space-x-3">
+                    <button id="cancelBulkAddProxies" class="btn-secondary">Cancel</button>
+                    <button id="submitBulkAddProxies" class="btn-primary">Add Proxies</button>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    document.body.appendChild(modal);
+    
+    // Add event listeners
+    document.getElementById('closeBulkAddProxiesModal').addEventListener('click', hideBulkAddProxiesModal);
+    document.getElementById('cancelBulkAddProxies').addEventListener('click', hideBulkAddProxiesModal);
+    document.getElementById('submitBulkAddProxies').addEventListener('click', submitBulkAddProxies);
+    
+    modal.style.display = 'block';
+}
+
+// Приховування модального вікна масового додавання проксі
+function hideBulkAddProxiesModal() {
+    console.log('hideBulkAddProxiesModal called');
+    const modal = document.getElementById('bulkAddProxiesModal');
+    if (modal) {
+        modal.style.display = 'none';
+        console.log('Bulk add proxies modal hidden');
+    }
+}
+
+// Масове додавання проксі
+function submitBulkAddProxies() {
+    const proxyList = document.getElementById('bulkProxyList').value;
+    if (!proxyList.trim()) {
+        showNotification('Please enter proxy list', 'error');
+        return;
+    }
+    
+    const proxies = [];
+    const lines = proxyList.split('\n').filter(line => line.trim());
+    
+    for (const line of lines) {
+        const parts = line.split(':');
+        if (parts.length >= 2) {
+            const proxy = {
+                host: parts[0].trim(),
+                port: parseInt(parts[1].trim()),
+                type: 'http',
+                username: parts[2] ? parts[2].trim() : null,
+                password: parts[3] ? parts[3].trim() : null
+            };
+            proxies.push(proxy);
+        }
+    }
+    
+    if (proxies.length === 0) {
+        showNotification('No valid proxies found', 'error');
+        return;
+    }
+    
+    fetch('/api/proxies/bulk', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ proxies })
+    })
+    .then(response => response.json())
+    .then(data => {
+        showNotification(`Successfully added ${data.added} proxies`, 'success');
+        hideBulkAddProxiesModal();
+        loadProxies();
+    })
+    .catch(error => {
+        showNotification('Failed to add proxies', 'error');
+        console.error('Error adding bulk proxies:', error);
+    });
+}
+
+// Імпорт проксі
+function importProxies() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.txt,.csv';
+    input.onchange = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                const content = event.target.result;
+                const proxies = parseProxyFile(content);
+                if (proxies.length > 0) {
+                    fetch('/api/proxies/bulk', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ proxies })
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        showNotification(`Successfully imported ${data.added} proxies`, 'success');
+                        loadProxies();
+                    })
+                    .catch(error => {
+                        showNotification('Failed to import proxies', 'error');
+                    });
+                } else {
+                    showNotification('No valid proxies found in file', 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+    };
+    input.click();
+}
+
+// Парсинг файлу проксі
+function parseProxyFile(content) {
+    const proxies = [];
+    const lines = content.split('\n').filter(line => line.trim());
+    
+    for (const line of lines) {
+        const parts = line.split(/[:,\s]+/);
+        if (parts.length >= 2) {
+            const proxy = {
+                host: parts[0].trim(),
+                port: parseInt(parts[1].trim()),
+                type: 'http',
+                username: parts[2] ? parts[2].trim() : null,
+                password: parts[3] ? parts[3].trim() : null
+            };
+            proxies.push(proxy);
+        }
+    }
+    
+    return proxies;
+}
+
+// Експорт проксі
+function exportProxies() {
+    fetch('/api/proxies')
+        .then(response => response.json())
+        .then(proxies => {
+            if (proxies.length === 0) {
+                showNotification('No proxies to export', 'info');
+                return;
+            }
+            
+            const content = proxies.map(proxy => 
+                `${proxy.host}:${proxy.port}${proxy.username ? ':' + proxy.username : ''}${proxy.password ? ':' + proxy.password : ''}`
+            ).join('\n');
+            
+            const blob = new Blob([content], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `proxies_${new Date().toISOString().split('T')[0]}.txt`;
+            a.click();
+            URL.revokeObjectURL(url);
+            
+            showNotification(`Exported ${proxies.length} proxies`, 'success');
+        })
+        .catch(error => {
+            showNotification('Failed to export proxies', 'error');
+        });
+}
+
+// Тестування всіх проксі
+function testAllProxies() {
+    fetch('/api/proxies/test-all', {
+        method: 'POST'
+    })
+    .then(response => response.json())
+    .then(data => {
+        showNotification(`Tested ${data.tested} proxies. ${data.working} working, ${data.failed} failed`, 'info');
+        loadProxies(); // Refresh to show updated status
+    })
+    .catch(error => {
+        showNotification('Failed to test proxies', 'error');
+    });
+}
+
+// Очищення проксі
+function cleanupProxies() {
+    if (confirm('This will remove all non-working proxies. Continue?')) {
+        fetch('/api/proxies/cleanup', {
+            method: 'POST'
+        })
+        .then(response => response.json())
+        .then(data => {
+            showNotification(`Removed ${data.removed} non-working proxies`, 'success');
+            loadProxies();
+        })
+        .catch(error => {
+            showNotification('Failed to cleanup proxies', 'error');
+        });
+    }
+}
+
+// Масове видалення проксі
+function bulkDeleteProxies() {
+    const selectedProxies = getSelectedProxies();
+    if (selectedProxies.length === 0) {
+        showNotification('No proxies selected', 'error');
+        return;
+    }
+    
+    if (confirm(`Are you sure you want to delete ${selectedProxies.length} selected proxies?`)) {
+        fetch('/api/proxies/bulk-delete', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ proxyIds: selectedProxies })
+        })
+        .then(response => response.json())
+        .then(data => {
+            showNotification(`Successfully deleted ${data.deleted} proxies`, 'success');
+            loadProxies();
+        })
+        .catch(error => {
+            showNotification('Failed to delete selected proxies', 'error');
+        });
+    }
+}
+
+// Масове тестування проксі
+function bulkTestProxies() {
+    const selectedProxies = getSelectedProxies();
+    if (selectedProxies.length === 0) {
+        showNotification('No proxies selected', 'error');
+        return;
+    }
+    
+    fetch('/api/proxies/bulk-test', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ proxyIds: selectedProxies })
+    })
+    .then(response => response.json())
+    .then(data => {
+        showNotification(`Tested ${data.tested} proxies. ${data.working} working, ${data.failed} failed`, 'info');
+        loadProxies();
+    })
+    .catch(error => {
+        showNotification('Failed to test selected proxies', 'error');
+    });
+}
+
+// Перемикання вибору всіх проксі
+function toggleSelectAllProxies(checked) {
+    const checkboxes = document.querySelectorAll('.proxy-checkbox');
+    checkboxes.forEach(checkbox => {
+        checkbox.checked = checked;
+    });
+    updateSelectedProxiesCount();
+    updateBulkActionButtons();
+}
+
+// Отримання вибраних проксі
+function getSelectedProxies() {
+    const checkboxes = document.querySelectorAll('.proxy-checkbox:checked');
+    return Array.from(checkboxes).map(checkbox => checkbox.value);
+}
+
+// Оновлення лічильника вибраних проксі
+function updateSelectedProxiesCount() {
+    const selectedCount = getSelectedProxies().length;
+    const countElement = document.getElementById('selectedProxiesCount');
+    if (countElement) {
+        countElement.textContent = selectedCount;
+    }
+}
+
+// Оновлення кнопок масових дій
+function updateBulkActionButtons() {
+    const selectedCount = getSelectedProxies().length;
+    const bulkDeleteBtn = document.getElementById('bulkDeleteProxiesBtn');
+    const bulkTestBtn = document.getElementById('bulkTestProxiesBtn');
+    
+    if (bulkDeleteBtn) {
+        bulkDeleteBtn.disabled = selectedCount === 0;
+    }
+    if (bulkTestBtn) {
+        bulkTestBtn.disabled = selectedCount === 0;
+    }
 }
 
 // === LOGS MANAGEMENT ===
@@ -665,8 +1373,10 @@ function updateStats(data) {
         return;
     }
     
+    console.log('Updating stats with data:', data);
+    
     if (data.browser) {
-        document.getElementById('activeProfiles').textContent = data.browser.activeBrowsers || 0;
+        document.getElementById('activeProfiles').textContent = data.browser.active || 0;
     }
     
     if (data.twitter) {
@@ -735,16 +1445,16 @@ function renderQuantumProfiles() {
                         </div>
                     </div>
                     <div class="ml-4">
-                        <div class="text-sm font-medium text-gray-900">${profile.profile.name}</div>
-                        <div class="text-sm text-gray-500">${profile.profile.username}</div>
+                        <div class="text-sm font-medium text-gray-900">${profile.profile ? profile.profile.name : profile.name}</div>
+                        <div class="text-sm text-gray-500">${profile.profile ? profile.profile.username : 'N/A'}</div>
                     </div>
                 </div>
             </td>
             <td class="px-6 py-4 whitespace-nowrap">
                 <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                    profile.profile.type === 'desktop' ? 'bg-blue-100 text-blue-800' : 'bg-green-100 text-green-800'
+                    (profile.profile ? profile.profile.type : profile.type) === 'desktop' ? 'bg-blue-100 text-blue-800' : 'bg-green-100 text-green-800'
                 }">
-                    ${profile.profile.type}
+                    ${profile.profile ? profile.profile.type : profile.type}
                 </span>
             </td>
             <td class="px-6 py-4 whitespace-nowrap">
@@ -759,17 +1469,17 @@ function renderQuantumProfiles() {
             </td>
             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
                 ${profile.isActive ? 
-                    `<button onclick="deactivateQuantumProfile('${profile.quantumId}')" class="text-yellow-600 hover:text-yellow-900 mr-3" title="Deactivate">
+                    `<button data-action="deactivate-quantum-profile" data-profile-id="${profile.id}" class="text-yellow-600 hover:text-yellow-900 mr-3" title="Deactivate">
                         <i class="fas fa-pause"></i>
                     </button>` :
-                    `<button onclick="activateQuantumProfile('${profile.quantumId}')" class="text-green-600 hover:text-green-900 mr-3" title="Activate">
+                    `<button data-action="activate-quantum-profile" data-profile-id="${profile.id}" class="text-green-600 hover:text-green-900 mr-3" title="Activate">
                         <i class="fas fa-play"></i>
                     </button>`
                 }
-                <button onclick="editQuantumProfile('${profile.quantumId}')" class="text-indigo-600 hover:text-indigo-900 mr-3" title="Edit">
+                <button data-action="edit-quantum-profile" data-profile-id="${profile.id}" class="text-indigo-600 hover:text-indigo-900 mr-3" title="Edit">
                     <i class="fas fa-edit"></i>
                 </button>
-                <button onclick="deleteQuantumProfile('${profile.quantumId}')" class="text-red-600 hover:text-red-900" title="Delete">
+                <button data-action="delete-quantum-profile" data-profile-id="${profile.id}" class="text-red-600 hover:text-red-900" title="Delete">
                     <i class="fas fa-trash"></i>
                 </button>
             </td>
@@ -801,14 +1511,32 @@ function updateQuantumProfileSelect() {
 
 // Показ модального вікна створення квантового профілю
 function showCreateQuantumProfileModal() {
+    console.log('showCreateQuantumProfileModal called');
     updateQuantumProfileSelect();
-    document.getElementById('createQuantumProfileModal').classList.remove('hidden');
+    const modal = document.getElementById('createQuantumProfileModal');
+    if (modal) {
+        modal.style.display = 'block';
+        console.log('Quantum profile modal shown');
+    } else {
+        console.error('createQuantumProfileModal not found');
+    }
 }
 
 // Приховування модального вікна створення квантового профілю
 function hideCreateQuantumProfileModal() {
-    document.getElementById('createQuantumProfileModal').classList.add('hidden');
-    document.getElementById('quantumProfileForm').reset();
+    console.log('hideCreateQuantumProfileModal called');
+    const modal = document.getElementById('createQuantumProfileModal');
+    if (modal) {
+        modal.style.display = 'none';
+        console.log('Quantum profile modal hidden');
+    } else {
+        console.error('createQuantumProfileModal not found');
+    }
+    
+    const form = document.getElementById('quantumProfileForm');
+    if (form) {
+        form.reset();
+    }
 }
 
 // Створення квантового профілю
@@ -816,14 +1544,17 @@ function createQuantumProfile(e) {
     e.preventDefault();
     
     const formData = {
-        profile: {
-            name: document.getElementById('quantumProfileName').value,
-            type: document.getElementById('quantumProfileType').value,
-            username: document.getElementById('quantumProfileUsername').value,
-            password: document.getElementById('quantumProfilePassword').value
-        },
-        proxyId: document.getElementById('quantumProfileProxy').value || null
+        name: document.getElementById('quantumProfileName').value,
+        type: document.getElementById('quantumProfileType').value,
+        username: document.getElementById('quantumProfileUsername').value,
+        password: document.getElementById('quantumProfilePassword').value,
+        proxyId: document.getElementById('quantumProfileProxy').value || null,
+        platform: document.getElementById('quantumProfilePlatform').value,
+        language: document.getElementById('quantumProfileLanguage').value,
+        timezone: document.getElementById('quantumProfileTimezone').value
     };
+    
+    console.log('Creating quantum profile with data:', formData);
     
     fetch('/api/quantum/create', {
         method: 'POST',
@@ -832,19 +1563,26 @@ function createQuantumProfile(e) {
         },
         body: JSON.stringify(formData)
     })
-    .then(response => response.json())
+    .then(response => {
+        console.log('Response status:', response.status);
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        return response.json();
+    })
     .then(data => {
+        console.log('Response data:', data);
         if (data.success) {
             showNotification('Quantum profile created successfully!', 'success');
             hideCreateQuantumProfileModal();
             loadQuantumProfiles();
         } else {
-            showNotification(data.message || 'Failed to create quantum profile', 'error');
+            showNotification(data.message || data.error || 'Failed to create quantum profile', 'error');
         }
     })
     .catch(error => {
         console.error('Error creating quantum profile:', error);
-        showNotification('Failed to create quantum profile', 'error');
+        showNotification('Failed to create quantum profile: ' + error.message, 'error');
     });
 }
 
@@ -890,12 +1628,12 @@ function deactivateQuantumProfile(quantumId) {
 
 // Редагування квантового профілю
 function editQuantumProfile(quantumId) {
-    const profile = quantumProfiles.find(p => p.quantumId === quantumId);
+    const profile = quantumProfiles.find(p => p.id === quantumId);
     if (profile) {
         // Заповнення форми даними профілю
-        document.getElementById('quantumProfileName').value = profile.profile.name;
-        document.getElementById('quantumProfileType').value = profile.profile.type;
-        document.getElementById('quantumProfileUsername').value = profile.profile.username;
+        document.getElementById('quantumProfileName').value = profile.profile ? profile.profile.name : profile.name;
+        document.getElementById('quantumProfileType').value = profile.profile ? profile.profile.type : profile.type;
+        document.getElementById('quantumProfileUsername').value = profile.profile ? profile.profile.username : '';
         
         showCreateQuantumProfileModal();
     }
@@ -959,7 +1697,7 @@ function showNotification(message, type = 'info') {
         <div class="flex items-center">
             <i class="${icon} mr-2"></i>
             <span>${message}</span>
-            <button onclick="this.parentElement.parentElement.remove()" class="ml-auto text-white hover:text-gray-200">
+            <button data-action="close-notification" class="ml-auto text-white hover:text-gray-200">
                 <i class="fas fa-times"></i>
             </button>
         </div>
@@ -985,18 +1723,12 @@ function showNotification(message, type = 'info') {
 
 // Оновлення даних
 function refreshData() {
+    console.log('refreshData function called');
     loadProfiles();
+    loadQuantumProfiles();
     loadBotStatus();
     loadStats();
     showNotification('Data refreshed', 'info');
 }
 
-// Глобальні функції для використання в HTML
-window.editProfile = editProfile;
-window.deleteProfile = deleteProfile;
-window.stopBot = stopBot;
-window.deleteProxy = deleteProxy;
-window.activateQuantumProfile = activateQuantumProfile;
-window.deactivateQuantumProfile = deactivateQuantumProfile;
-window.editQuantumProfile = editQuantumProfile;
-window.deleteQuantumProfile = deleteQuantumProfile; 
+// Event delegation handles all button clicks now 

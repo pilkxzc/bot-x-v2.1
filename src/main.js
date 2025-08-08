@@ -10,7 +10,7 @@ require('dotenv').config();
 // Import managers
 const ProfileManager = require('./profiles/ProfileManager');
 const QuantumProfileManager = require('./profiles/QuantumProfileManager');
-const BrowserManager = require('./core/BrowserManager');
+const BrowserManager = require('./browser-manager');
 const TwitterBot = require('./twitter/TwitterBot');
 const ProxyManager = require('./proxy-manager');
 const logger = require('./utils/logger');
@@ -45,7 +45,24 @@ class UnifiedAntidetectBrowser {
     }
 
     setupMiddleware() {
-        this.app.use(helmet());
+        // Enable helmet with proper CSP configuration
+        this.app.use(helmet({
+            contentSecurityPolicy: {
+                directives: {
+                    defaultSrc: ["'self'"],
+                    styleSrc: ["'self'", "'unsafe-inline'", "https:", "https://cdn.jsdelivr.net", "https://cdnjs.cloudflare.com"],
+                    scriptSrc: ["'self'", "'unsafe-eval'", "'unsafe-inline'", "https:", "https://cdn.jsdelivr.net", "https://cdnjs.cloudflare.com"],
+                    imgSrc: ["'self'", "data:", "https:", "blob:", "https://cdn.jsdelivr.net", "https://cdnjs.cloudflare.com"],
+                    connectSrc: ["'self'", "ws:", "wss:", "https:"],
+                    fontSrc: ["'self'", "https:", "data:", "https://cdn.jsdelivr.net", "https://cdnjs.cloudflare.com"],
+                    objectSrc: ["'none'"],
+                    mediaSrc: ["'self'", "https:"],
+                    frameSrc: ["'none'"],
+                    workerSrc: ["'self'", "blob:"],
+                    childSrc: ["'self'"]
+                }
+            }
+        }));
         this.app.use(cors());
         this.app.use(express.json({ limit: '50mb' }));
         this.app.use(express.urlencoded({ extended: true }));
@@ -74,6 +91,9 @@ class UnifiedAntidetectBrowser {
         // Static files for UI
         this.app.use(express.static(path.join(__dirname, 'ui')));
         
+        // Additional static file serving for debugging
+        this.app.use('/js', express.static(path.join(__dirname, 'ui', 'js')));
+        
         // Web interface (catch-all route)
         this.app.get('*', (req, res) => {
             res.sendFile(path.join(__dirname, 'ui', 'index.html'));
@@ -90,6 +110,7 @@ class UnifiedAntidetectBrowser {
                     const profiles = await this.profileManager.getAllProfiles();
                     socket.emit('profiles-list', profiles);
                 } catch (error) {
+                    console.error('Error getting profiles:', error);
                     socket.emit('error', { message: error.message });
                 }
             });
@@ -111,6 +132,7 @@ class UnifiedAntidetectBrowser {
                     const profiles = await this.quantumProfileManager.getAllQuantumProfiles();
                     socket.emit('quantum-profiles-list', profiles);
                 } catch (error) {
+                    console.error('Error getting quantum profiles:', error);
                     socket.emit('error', { message: error.message });
                 }
             });
@@ -145,15 +167,24 @@ class UnifiedAntidetectBrowser {
             });
             
             // Get stats
-            socket.on('get-stats', () => {
-                const stats = {
-                    profiles: this.profileManager.getAllProfiles().length,
-                    quantumProfiles: this.quantumProfileManager.getAllQuantumProfiles().length,
-                    browsers: this.browserManager.getAllBrowsers().length,
-                    proxies: this.proxyManager.getAllProxies().length,
-                    sessions: this.twitterBot.getActiveSessions().length
-                };
-                socket.emit('stats-updated', stats);
+            socket.on('get-stats', async () => {
+                try {
+                    const [profiles, quantumProfiles] = await Promise.all([
+                        this.profileManager.getAllProfiles(),
+                        this.quantumProfileManager.getAllQuantumProfiles()
+                    ]);
+                    
+                    const stats = {
+                        profiles: profiles.length,
+                        quantumProfiles: quantumProfiles.length,
+                        browsers: this.browserManager.getAllBrowsers().length,
+                        proxies: this.proxyManager.getAllProxies().length,
+                        sessions: this.twitterBot.getActiveSessions().length
+                    };
+                    socket.emit('stats-updated', stats);
+                } catch (error) {
+                    socket.emit('error', { message: error.message });
+                }
             });
             
             // Get logs

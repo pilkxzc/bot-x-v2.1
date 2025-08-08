@@ -684,6 +684,16 @@ class ProxyManager {
             throw new Error(`Failed to export proxies: ${error.message}`);
         }
     }
+
+    // Закриття з'єднання
+    async close() {
+        try {
+            await this.saveProxies();
+            console.log('✅ ProxyManager closed successfully');
+        } catch (error) {
+            console.error('❌ Error closing ProxyManager:', error);
+        }
+    }
 }
 
 module.exports = ProxyManager; 

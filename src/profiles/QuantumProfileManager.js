@@ -49,7 +49,6 @@ class QuantumProfileManager {
         try {
             const quantumId = uuidv4();
             const profileId = uuidv4();
-            const browserId = uuidv4();
 
             // Створення профілю
             const profile = {
@@ -61,30 +60,22 @@ class QuantumProfileManager {
                 language: profileData.language || 'uk-UA',
                 timezone: profileData.timezone || 'Europe/Kiev',
                 fingerprint: profileData.fingerprint || {},
-                proxy: profileData.proxy || null,
+                proxy: profileData.proxyId || null,
                 createdAt: new Date().toISOString(),
                 updatedAt: new Date().toISOString(),
-                isActive: true
+                isActive: false
             };
-
-            // Створення браузера з профілем
-            const browser = await this.browserManager.createBrowser(profile, {
-                headless: profileData.headless !== false,
-                proxy: profileData.proxy,
-                userDataDir: path.join(this.browserManager.profilesDir, profileId)
-            });
 
             // Створення квантового профілю
             const quantumProfile = {
                 id: quantumId,
                 profileId: profileId,
-                browserId: browserId,
                 name: profileData.name,
                 type: profile.type,
-                status: 'active',
+                status: 'inactive',
                 createdAt: new Date().toISOString(),
                 updatedAt: new Date().toISOString(),
-                lastUsed: new Date().toISOString(),
+                lastUsed: null,
                 usageCount: 0,
                 settings: {
                     autoSave: profileData.autoSave !== false,
@@ -96,14 +87,6 @@ class QuantumProfileManager {
             // Збереження в базу даних
             this.db.get('quantumProfiles').push(quantumProfile).write();
             this.db.get('profiles').push(profile).write();
-
-            // Збереження в пам'ять
-            this.quantumProfiles.set(quantumId, {
-                ...quantumProfile,
-                profile,
-                browser,
-                isActive: true
-            });
 
             logger.info(`Quantum profile created: ${profileData.name} (${quantumId})`);
             return quantumProfile;
@@ -117,10 +100,14 @@ class QuantumProfileManager {
     // Отримання всіх квантових профілів
     async getAllQuantumProfiles() {
         const profiles = this.db.get('quantumProfiles').value();
-        return profiles.map(profile => ({
-            ...profile,
-            isActive: this.quantumProfiles.has(profile.id)
-        }));
+        return profiles.map(quantumProfile => {
+            const profile = this.db.get('profiles').find({ id: quantumProfile.profileId }).value();
+            return {
+                ...quantumProfile,
+                profile,
+                isActive: this.quantumProfiles.has(quantumProfile.id)
+            };
+        });
     }
 
     // Отримання квантового профілю за ID
