@@ -1,0 +1,487 @@
+const { chromium } = require('playwright');
+const { createCursor } = require('ghost-cursor');
+const path = require('path');
+const fs = require('fs-extra');
+
+class BrowserManager {
+    constructor() {
+        this.browsers = new Map();
+        this.profilesDir = path.join(__dirname, '../../browser-profiles');
+        this.init();
+    }
+
+    async init() {
+        try {
+            await fs.ensureDir(this.profilesDir);
+            console.log('✅ BrowserManager initialized');
+        } catch (error) {
+            console.error('❌ BrowserManager init error:', error);
+        }
+    }
+
+    // Генерація унікальних фінгерпринтів
+    generateFingerprint(profile) {
+        const desktopUserAgents = [
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36',
+            'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+            'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+        ];
+
+        const mobileUserAgents = [
+            'Mozilla/5.0 (iPhone; CPU iPhone OS 17_1_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1.2 Mobile/15E148 Safari/604.1',
+            'Mozilla/5.0 (Linux; Android 14; SM-G991B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
+            'Mozilla/5.0 (iPhone; CPU iPhone OS 17_1_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/120.0.6099.119 Mobile/15E148 Safari/604.1'
+        ];
+
+        const userAgents = profile.type === 'mobile' ? mobileUserAgents : desktopUserAgents;
+        const userAgent = userAgents[Math.floor(Math.random() * userAgents.length)];
+
+        const viewports = profile.type === 'mobile' 
+            ? [
+                { width: 375, height: 667 }, // iPhone
+                { width: 414, height: 896 }, // iPhone Pro
+                { width: 360, height: 640 }, // Android
+                { width: 412, height: 915 }  // Android
+            ]
+            : [
+                { width: 1920, height: 1080 },
+                { width: 1366, height: 768 },
+                { width: 1440, height: 900 },
+                { width: 1536, height: 864 }
+            ];
+
+        const viewport = viewports[Math.floor(Math.random() * viewports.length)];
+
+        return {
+            userAgent,
+            viewport,
+            locale: ['en-US', 'en-GB', 'en-CA'][Math.floor(Math.random() * 3)],
+            timezoneId: ['America/New_York', 'Europe/London', 'America/Los_Angeles'][Math.floor(Math.random() * 3)],
+            geolocation: {
+                latitude: 40.7128 + (Math.random() - 0.5) * 10,
+                longitude: -74.0060 + (Math.random() - 0.5) * 10
+            },
+            permissions: ['geolocation', 'notifications'],
+            colorDepth: 24,
+            deviceMemory: [4, 8, 16][Math.floor(Math.random() * 3)],
+            hardwareConcurrency: [4, 8, 12, 16][Math.floor(Math.random() * 4)]
+        };
+    }
+
+    // Антидетект-скрипти для ін'єкції
+    getAntiDetectScripts(fingerprint) {
+        return `
+            // Приховування webdriver
+            Object.defineProperty(navigator, 'webdriver', {
+                get: () => undefined,
+            });
+
+            // Приховування автоматизації
+            delete navigator.__proto__.webdriver;
+
+            // Спуфінг User-Agent
+            Object.defineProperty(navigator, 'userAgent', {
+                get: () => '${fingerprint.userAgent}',
+            });
+
+            // Спуфінг платформи
+            Object.defineProperty(navigator, 'platform', {
+                get: () => '${fingerprint.userAgent.includes('Windows') ? 'Win32' : fingerprint.userAgent.includes('Mac') ? 'MacIntel' : 'Linux x86_64'}',
+            });
+
+            // Спуфінг мови
+            Object.defineProperty(navigator, 'language', {
+                get: () => '${fingerprint.locale}',
+            });
+
+            // Спуфінг часового поясу
+            Object.defineProperty(Intl, 'DateTimeFormat', {
+                get: () => function(locale, options) {
+                    return new Date().toLocaleString('${fingerprint.locale}', { timeZone: '${fingerprint.timezoneId}' });
+                },
+            });
+
+            // Спуфінг геолокації
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition = function(success) {
+                    success({
+                        coords: {
+                            latitude: ${fingerprint.geolocation.latitude},
+                            longitude: ${fingerprint.geolocation.longitude},
+                            accuracy: 100
+                        }
+                    });
+                };
+            }
+
+            // Спуфінг Canvas
+            const originalGetContext = HTMLCanvasElement.prototype.getContext;
+            HTMLCanvasElement.prototype.getContext = function(type) {
+                const context = originalGetContext.apply(this, arguments);
+                if (type === '2d') {
+                    const originalFillText = context.fillText;
+                    context.fillText = function() {
+                        return originalFillText.apply(this, arguments);
+                    };
+                }
+                return context;
+            };
+
+            // Спуфінг WebGL
+            const getParameter = WebGLRenderingContext.prototype.getParameter;
+            WebGLRenderingContext.prototype.getParameter = function(parameter) {
+                if (parameter === 37445) {
+                    return 'Intel Inc.';
+                }
+                if (parameter === 37446) {
+                    return 'Intel(R) Iris(TM) Graphics 6100';
+                }
+                return getParameter.apply(this, arguments);
+            };
+
+            // Спуфінг AudioContext
+            const originalAudioContext = window.AudioContext || window.webkitAudioContext;
+            if (originalAudioContext) {
+                window.AudioContext = window.webkitAudioContext = function() {
+                    const context = new originalAudioContext();
+                    const originalGetChannelData = context.createAnalyser().constructor.prototype.getChannelData;
+                    context.createAnalyser().constructor.prototype.getChannelData = function() {
+                        return originalGetChannelData.apply(this, arguments);
+                    };
+                    return context;
+                };
+            }
+
+            // Спуфінг WebRTC
+            if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
+                const originalEnumerateDevices = navigator.mediaDevices.enumerateDevices;
+                navigator.mediaDevices.enumerateDevices = function() {
+                    return Promise.resolve([
+                        {
+                            deviceId: 'default',
+                            kind: 'audioinput',
+                            label: 'Default - Microphone',
+                            groupId: 'group1'
+                        },
+                        {
+                            deviceId: 'default',
+                            kind: 'audiooutput',
+                            label: 'Default - Speaker',
+                            groupId: 'group1'
+                        }
+                    ]);
+                };
+            }
+
+            // Спуфінг екрану
+            Object.defineProperty(screen, 'width', {
+                get: () => ${fingerprint.viewport.width},
+            });
+            Object.defineProperty(screen, 'height', {
+                get: () => ${fingerprint.viewport.height},
+            });
+            Object.defineProperty(screen, 'colorDepth', {
+                get: () => ${fingerprint.colorDepth},
+            });
+
+            // Спуфінг пристрою
+            Object.defineProperty(navigator, 'deviceMemory', {
+                get: () => ${fingerprint.deviceMemory},
+            });
+            Object.defineProperty(navigator, 'hardwareConcurrency', {
+                get: () => ${fingerprint.hardwareConcurrency},
+            });
+
+            // Приховування автоматизації
+            window.chrome = {
+                runtime: {},
+                loadTimes: function() {},
+                csi: function() {},
+                app: {}
+            };
+
+            // Спуфінг плагінів
+            Object.defineProperty(navigator, 'plugins', {
+                get: () => [
+                    {
+                        name: 'Chrome PDF Plugin',
+                        filename: 'internal-pdf-viewer',
+                        description: 'Portable Document Format'
+                    },
+                    {
+                        name: 'Chrome PDF Viewer',
+                        filename: 'mhjfbmdgcfjbbpaeojofohoefgiehjai',
+                        description: ''
+                    },
+                    {
+                        name: 'Native Client',
+                        filename: 'internal-nacl-plugin',
+                        description: ''
+                    }
+                ],
+            });
+
+            // Спуфінг шрифтів
+            Object.defineProperty(document, 'fonts', {
+                get: () => ({
+                    ready: Promise.resolve(),
+                    check: () => true,
+                    load: () => Promise.resolve()
+                }),
+            });
+
+            console.log('🛡️ Anti-detection scripts injected successfully');
+        `;
+    }
+
+    // Створення браузера з антидетект-налаштуваннями
+    async createBrowser(profile) {
+        try {
+            const fingerprint = this.generateFingerprint(profile);
+            const profilePath = path.join(this.profilesDir, profile.id);
+
+            // Створення профілю браузера
+            const browser = await chromium.launchPersistentContext(profilePath, {
+                headless: false,
+                userAgent: fingerprint.userAgent,
+                viewport: fingerprint.viewport,
+                locale: fingerprint.locale,
+                timezoneId: fingerprint.timezoneId,
+                geolocation: fingerprint.geolocation,
+                permissions: fingerprint.permissions,
+                args: [
+                    '--no-sandbox',
+                    '--disable-setuid-sandbox',
+                    '--disable-dev-shm-usage',
+                    '--disable-accelerated-2d-canvas',
+                    '--no-first-run',
+                    '--no-zygote',
+                    '--disable-gpu',
+                    '--disable-background-timer-throttling',
+                    '--disable-backgrounding-occluded-windows',
+                    '--disable-renderer-backgrounding',
+                    '--disable-features=TranslateUI',
+                    '--disable-ipc-flooding-protection',
+                    '--disable-default-apps',
+                    '--disable-extensions',
+                    '--disable-plugins',
+                    '--disable-images',
+                    '--disable-javascript',
+                    '--disable-web-security',
+                    '--disable-features=VizDisplayCompositor',
+                    '--disable-blink-features=AutomationControlled'
+                ]
+            });
+
+            // Ін'єкція антидетект-скриптів
+            const page = await browser.newPage();
+            await page.addInitScript(this.getAntiDetectScripts(fingerprint));
+
+            // Налаштування курсора
+            const cursor = createCursor(page, {
+                x: Math.random() * fingerprint.viewport.width,
+                y: Math.random() * fingerprint.viewport.height
+            });
+
+            const browserId = profile.id;
+            this.browsers.set(browserId, {
+                id: browserId,
+                profile,
+                browser,
+                page,
+                cursor,
+                fingerprint,
+                status: 'running',
+                createdAt: new Date().toISOString()
+            });
+
+            console.log(`🌐 Browser created for profile: ${profile.name}`);
+            return browserId;
+
+        } catch (error) {
+            console.error('❌ Error creating browser:', error);
+            throw error;
+        }
+    }
+
+    // Авторизація в X (Twitter)
+    async loginToTwitter(browserId, credentials) {
+        try {
+            const browserData = this.browsers.get(browserId);
+            if (!browserData) {
+                throw new Error('Browser not found');
+            }
+
+            const { page, cursor } = browserData;
+
+            console.log('🔐 Starting Twitter login...');
+
+            // Перехід на сторінку входу
+            await page.goto('https://twitter.com/i/flow/login', { waitUntil: 'networkidle' });
+            await page.waitForTimeout(2000 + Math.random() * 3000);
+
+            // Введення email/username
+            await cursor.move(page.locator('input[autocomplete="username"]'));
+            await page.waitForTimeout(500 + Math.random() * 1000);
+            await page.fill('input[autocomplete="username"]', credentials.username);
+            await page.waitForTimeout(1000 + Math.random() * 2000);
+
+            // Клік "Next"
+            await cursor.click(page.locator('div[data-testid="SignupButton"]'));
+            await page.waitForTimeout(2000 + Math.random() * 3000);
+
+            // Введення пароля
+            await cursor.move(page.locator('input[name="password"]'));
+            await page.waitForTimeout(500 + Math.random() * 1000);
+            await page.fill('input[name="password"]', credentials.password);
+            await page.waitForTimeout(1000 + Math.random() * 2000);
+
+            // Клік "Log in"
+            await cursor.click(page.locator('div[data-testid="LoginForm_Login_Button"]'));
+            await page.waitForTimeout(5000 + Math.random() * 5000);
+
+            // Перевірка успішного входу
+            const isLoggedIn = await page.locator('div[data-testid="SideNav_AccountSwitcher_Button"]').isVisible();
+            
+            if (isLoggedIn) {
+                console.log('✅ Successfully logged in to Twitter');
+                
+                // Збереження cookies
+                const cookies = await page.context().cookies();
+                browserData.cookies = cookies;
+                
+                return { success: true, message: 'Successfully logged in' };
+            } else {
+                console.log('❌ Login failed');
+                return { success: false, message: 'Login failed' };
+            }
+
+        } catch (error) {
+            console.error('❌ Error during Twitter login:', error);
+            return { success: false, message: error.message };
+        }
+    }
+
+    // Виконання дій в Twitter
+    async performTwitterAction(browserId, action, params = {}) {
+        try {
+            const browserData = this.browsers.get(browserId);
+            if (!browserData) {
+                throw new Error('Browser not found');
+            }
+
+            const { page, cursor } = browserData;
+
+            switch (action) {
+                case 'like':
+                    return await this.likeTweet(page, cursor, params.tweetUrl);
+                case 'retweet':
+                    return await this.retweet(page, cursor, params.tweetUrl);
+                case 'follow':
+                    return await this.followUser(page, cursor, params.username);
+                case 'tweet':
+                    return await this.postTweet(page, cursor, params.content);
+                default:
+                    throw new Error('Unknown action');
+            }
+
+        } catch (error) {
+            console.error('❌ Error performing Twitter action:', error);
+            return { success: false, message: error.message };
+        }
+    }
+
+    // Лайк твіту
+    async likeTweet(page, cursor, tweetUrl) {
+        await page.goto(tweetUrl, { waitUntil: 'networkidle' });
+        await page.waitForTimeout(2000 + Math.random() * 3000);
+
+        const likeButton = page.locator('div[data-testid="like"]');
+        await cursor.move(likeButton);
+        await page.waitForTimeout(500 + Math.random() * 1000);
+        await cursor.click(likeButton);
+
+        await page.waitForTimeout(2000 + Math.random() * 3000);
+        return { success: true, message: 'Tweet liked' };
+    }
+
+    // Ретвіт
+    async retweet(page, cursor, tweetUrl) {
+        await page.goto(tweetUrl, { waitUntil: 'networkidle' });
+        await page.waitForTimeout(2000 + Math.random() * 3000);
+
+        const retweetButton = page.locator('div[data-testid="retweet"]');
+        await cursor.move(retweetButton);
+        await page.waitForTimeout(500 + Math.random() * 1000);
+        await cursor.click(retweetButton);
+
+        await page.waitForTimeout(1000 + Math.random() * 2000);
+        
+        const confirmButton = page.locator('div[data-testid="retweetConfirm"]');
+        await cursor.click(confirmButton);
+
+        await page.waitForTimeout(2000 + Math.random() * 3000);
+        return { success: true, message: 'Tweet retweeted' };
+    }
+
+    // Підписка на користувача
+    async followUser(page, cursor, username) {
+        await page.goto(`https://twitter.com/${username}`, { waitUntil: 'networkidle' });
+        await page.waitForTimeout(2000 + Math.random() * 3000);
+
+        const followButton = page.locator('div[data-testid="follow"]');
+        await cursor.move(followButton);
+        await page.waitForTimeout(500 + Math.random() * 1000);
+        await cursor.click(followButton);
+
+        await page.waitForTimeout(2000 + Math.random() * 3000);
+        return { success: true, message: `Followed ${username}` };
+    }
+
+    // Пост твіту
+    async postTweet(page, cursor, content) {
+        await page.goto('https://twitter.com/home', { waitUntil: 'networkidle' });
+        await page.waitForTimeout(2000 + Math.random() * 3000);
+
+        const tweetBox = page.locator('div[data-testid="tweetTextarea_0"]');
+        await cursor.move(tweetBox);
+        await page.waitForTimeout(500 + Math.random() * 1000);
+        await page.fill('div[data-testid="tweetTextarea_0"]', content);
+        await page.waitForTimeout(1000 + Math.random() * 2000);
+
+        const tweetButton = page.locator('div[data-testid="tweetButton"]');
+        await cursor.click(tweetButton);
+
+        await page.waitForTimeout(3000 + Math.random() * 5000);
+        return { success: true, message: 'Tweet posted' };
+    }
+
+    // Закриття браузера
+    async closeBrowser(browserId) {
+        try {
+            const browserData = this.browsers.get(browserId);
+            if (browserData) {
+                await browserData.browser.close();
+                this.browsers.delete(browserId);
+                console.log(`🌐 Browser ${browserId} closed`);
+            }
+            return { success: true, message: 'Browser closed' };
+        } catch (error) {
+            console.error('❌ Error closing browser:', error);
+            return { success: false, message: error.message };
+        }
+    }
+
+    // Отримання всіх браузерів
+    getAllBrowsers() {
+        return Array.from(this.browsers.values()).map(browser => ({
+            id: browser.id,
+            profile: browser.profile,
+            status: browser.status,
+            createdAt: browser.createdAt
+        }));
+    }
+}
+
+module.exports = BrowserManager; 
