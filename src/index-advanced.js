@@ -228,14 +228,14 @@ app.get('/dashboard', (req, res) => {
 
     <div class="card">
         <h3>Twitter Login</h3>
-        <div class="login-form">
+        <form class="login-form" onsubmit="loginToTwitter(); return false;">
             <select id="loginBrowserId">
                 <option value="">Select Browser</option>
             </select>
             <input type="text" id="twitterUsername" placeholder="Twitter Username/Email">
             <input type="password" id="twitterPassword" placeholder="Twitter Password">
-            <button class="btn btn-success" onclick="loginToTwitter()">Login to Twitter</button>
-        </div>
+            <button type="submit" class="btn btn-success">Login to Twitter</button>
+        </form>
     </div>
 
     <div class="card">

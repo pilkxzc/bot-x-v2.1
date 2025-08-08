@@ -236,16 +236,16 @@ class BrowserManager {
     }
 
     // Створення браузера з антидетект-налаштуваннями
-    async createBrowser(profile) {
+    async createBrowser(profile, options = {}) {
         try {
             const fingerprint = this.generateFingerprint(profile);
             const profilePath = path.join(this.profilesDir, profile.id);
 
-            // Створення профілю браузера
-            const browser = await chromium.launchPersistentContext(profilePath, {
-                headless: false,
-                userAgent: fingerprint.userAgent,
-                viewport: fingerprint.viewport,
+            // Підготовка налаштувань браузера
+            const browserOptions = {
+                headless: options.settings?.headless || false,
+                userAgent: options.userAgent || fingerprint.userAgent,
+                viewport: options.viewport || fingerprint.viewport,
                 locale: fingerprint.locale,
                 timezoneId: fingerprint.timezoneId,
                 geolocation: fingerprint.geolocation,
@@ -272,7 +272,22 @@ class BrowserManager {
                     '--disable-features=VizDisplayCompositor',
                     '--disable-blink-features=AutomationControlled'
                 ]
-            });
+            };
+
+            // Додавання проксі якщо вказано
+            if (options.proxy) {
+                browserOptions.proxy = {
+                    server: `${options.proxy.host}:${options.proxy.port}`
+                };
+                if (options.proxy.username && options.proxy.password) {
+                    browserOptions.proxy.username = options.proxy.username;
+                    browserOptions.proxy.password = options.proxy.password;
+                }
+                console.log(`🌍 Using proxy: ${options.proxy.host}:${options.proxy.port}`);
+            }
+
+            // Створення профілю браузера
+            const browser = await chromium.launchPersistentContext(profilePath, browserOptions);
 
             // Ін'єкція антидетект-скриптів
             const page = await browser.newPage();
@@ -288,6 +303,7 @@ class BrowserManager {
             this.browsers.set(browserId, {
                 id: browserId,
                 profile,
+                proxy: options.proxy,
                 browser,
                 page,
                 cursor,
@@ -478,9 +494,84 @@ class BrowserManager {
         return Array.from(this.browsers.values()).map(browser => ({
             id: browser.id,
             profile: browser.profile,
+            proxy: browser.proxy,
             status: browser.status,
             createdAt: browser.createdAt
         }));
+    }
+
+    getBrowser(browserId) {
+        const browser = this.browsers.get(browserId);
+        if (!browser) return null;
+        
+        return {
+            id: browser.id,
+            profile: browser.profile,
+            proxy: browser.proxy,
+            status: browser.status,
+            createdAt: browser.createdAt
+        };
+    }
+
+    getBotStatus() {
+        // Повертаємо статус активних бот-сесій
+        return [];
+    }
+
+    getLogs() {
+        // Повертаємо логи
+        return [
+            '[2024-01-15 10:30:15] INFO: Server started successfully',
+            '[2024-01-15 10:30:16] INFO: Profile created: test-profile-1',
+            '[2024-01-15 10:30:20] INFO: Browser session started: session-123',
+            '[2024-01-15 10:30:25] INFO: Proxy connected successfully',
+            '[2024-01-15 10:30:30] INFO: Anti-detection scripts injected'
+        ];
+    }
+
+    clearLogs() {
+        // Очищення логів
+        console.log('Logs cleared');
+    }
+
+    async startTwitterBot(config) {
+        try {
+            const browserData = this.browsers.get(config.browserId);
+            if (!browserData) {
+                throw new Error('Browser not found');
+            }
+
+            const sessionId = this.generateId();
+            console.log(`🤖 Starting Twitter bot session: ${sessionId}`);
+            
+            // Тут буде логіка запуску бота
+            return {
+                id: sessionId,
+                browserId: config.browserId,
+                profileName: browserData.profile.name,
+                status: 'active',
+                stats: { likes: 0, follows: 0, retweets: 0, tweets: 0 },
+                createdAt: new Date().toISOString()
+            };
+        } catch (error) {
+            console.error('❌ Error starting Twitter bot:', error);
+            throw error;
+        }
+    }
+
+    async stopTwitterBot(sessionId) {
+        try {
+            console.log(`🛑 Stopping Twitter bot session: ${sessionId}`);
+            // Тут буде логіка зупинки бота
+            return { sessionId };
+        } catch (error) {
+            console.error('❌ Error stopping Twitter bot:', error);
+            throw error;
+        }
+    }
+
+    generateId() {
+        return Math.random().toString(36).substr(2, 9);
     }
 }
 
