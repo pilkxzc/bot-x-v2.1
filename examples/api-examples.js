@@ -1,421 +1,490 @@
-// Приклади використання API для Antidetect Browser
+/**
+ * 🌐 Advanced Antidetect Browser - API Examples
+ * 
+ * Приклади використання API для управління браузерами, профілями та проксі
+ */
 
-const API_BASE = 'http://localhost:3000/api';
+// Базовий URL сервера
+const BASE_URL = 'http://localhost:3000';
 
-// Функція для виконання HTTP запитів
-async function apiRequest(endpoint, options = {}) {
-    const url = `${API_BASE}${endpoint}`;
-    const config = {
-        headers: {
-            'Content-Type': 'application/json',
-            ...options.headers
-        },
-        ...options
-    };
-    
-    try {
-        const response = await fetch(url, config);
-        const data = await response.json();
-        
-        if (!response.ok) {
-            throw new Error(data.error || 'API request failed');
-        }
-        
-        return data;
-    } catch (error) {
-        console.error('API Error:', error);
-        throw error;
-    }
-}
+// WebSocket з'єднання
+const socket = io(BASE_URL);
 
-// === ПРИКЛАДИ РОБОТИ З ПРОФІЛЯМИ ===
+// ============================================================================
+// 📋 ПРИКЛАДИ РОБОТИ З ПРОФІЛЯМИ
+// ============================================================================
 
-// Створення нового профілю
+/**
+ * Створення нового профілю
+ */
 async function createProfile() {
-    const profileData = {
-        name: 'Test Profile',
-        type: 'desktop',
-        username: 'testuser@example.com',
-        password: 'testpassword123'
-    };
-    
     try {
-        const profile = await apiRequest('/profiles', {
+        const response = await fetch(`${BASE_URL}/api/profiles`, {
             method: 'POST',
-            body: JSON.stringify(profileData)
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                name: 'My Desktop Profile',
+                type: 'desktop',
+                userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+                viewport: { width: 1920, height: 1080 },
+                locale: 'en-US',
+                timezone: 'America/New_York'
+            })
         });
-        console.log('Profile created:', profile);
+        
+        const profile = await response.json();
+        console.log('✅ Профіль створено:', profile);
         return profile;
     } catch (error) {
-        console.error('Failed to create profile:', error);
+        console.error('❌ Помилка створення профілю:', error);
     }
 }
 
-// Отримання всіх профілів
+/**
+ * Отримання всіх профілів
+ */
 async function getProfiles() {
     try {
-        const profiles = await apiRequest('/profiles');
-        console.log('Profiles:', profiles);
+        const response = await fetch(`${BASE_URL}/api/profiles`);
+        const profiles = await response.json();
+        console.log('📋 Профілі:', profiles);
         return profiles;
     } catch (error) {
-        console.error('Failed to get profiles:', error);
+        console.error('❌ Помилка отримання профілів:', error);
     }
 }
 
-// Отримання конкретного профілю
-async function getProfile(profileId) {
-    try {
-        const profile = await apiRequest(`/profiles/${profileId}`);
-        console.log('Profile:', profile);
-        return profile;
-    } catch (error) {
-        console.error('Failed to get profile:', error);
-    }
-}
-
-// Оновлення профілю
-async function updateProfile(profileId) {
-    const updateData = {
-        name: 'Updated Profile Name',
-        type: 'mobile'
-    };
-    
-    try {
-        const profile = await apiRequest(`/profiles/${profileId}`, {
-            method: 'PUT',
-            body: JSON.stringify(updateData)
-        });
-        console.log('Profile updated:', profile);
-        return profile;
-    } catch (error) {
-        console.error('Failed to update profile:', error);
-    }
-}
-
-// Видалення профілю
+/**
+ * Видалення профілю
+ */
 async function deleteProfile(profileId) {
     try {
-        const result = await apiRequest(`/profiles/${profileId}`, {
+        const response = await fetch(`${BASE_URL}/api/profiles/${profileId}`, {
             method: 'DELETE'
         });
-        console.log('Profile deleted:', result);
-        return result;
-    } catch (error) {
-        console.error('Failed to delete profile:', error);
-    }
-}
-
-// === ПРИКЛАДИ РОБОТИ З TWITTER БОТАМИ ===
-
-// Запуск бота для лайку твіту
-async function likeTweet(profileId, tweetUrl) {
-    const botConfig = {
-        profileId,
-        tweetUrl
-    };
-    
-    try {
-        const result = await apiRequest('/twitter/like', {
-            method: 'POST',
-            body: JSON.stringify(botConfig)
-        });
-        console.log('Like bot started:', result);
-        return result;
-    } catch (error) {
-        console.error('Failed to start like bot:', error);
-    }
-}
-
-// Запуск бота для підписки на користувача
-async function followUser(profileId, username) {
-    const botConfig = {
-        profileId,
-        username
-    };
-    
-    try {
-        const result = await apiRequest('/twitter/follow', {
-            method: 'POST',
-            body: JSON.stringify(botConfig)
-        });
-        console.log('Follow bot started:', result);
-        return result;
-    } catch (error) {
-        console.error('Failed to start follow bot:', error);
-    }
-}
-
-// Запуск бота для ретвіту
-async function retweet(profileId, tweetUrl) {
-    const botConfig = {
-        profileId,
-        tweetUrl
-    };
-    
-    try {
-        const result = await apiRequest('/twitter/retweet', {
-            method: 'POST',
-            body: JSON.stringify(botConfig)
-        });
-        console.log('Retweet bot started:', result);
-        return result;
-    } catch (error) {
-        console.error('Failed to start retweet bot:', error);
-    }
-}
-
-// Запуск бота для постингу твіту
-async function postTweet(profileId, content) {
-    const botConfig = {
-        profileId,
-        content
-    };
-    
-    try {
-        const result = await apiRequest('/twitter/tweet', {
-            method: 'POST',
-            body: JSON.stringify(botConfig)
-        });
-        console.log('Tweet bot started:', result);
-        return result;
-    } catch (error) {
-        console.error('Failed to start tweet bot:', error);
-    }
-}
-
-// Запуск складного бота з множинними діями
-async function startComplexBot(profileId) {
-    const botConfig = {
-        profileId,
-        actions: [
-            { type: 'scroll', duration: 30000 },
-            { type: 'like', tweetUrl: 'https://twitter.com/user/status/123456789' },
-            { type: 'follow', username: 'example_user' },
-            { type: 'tweet', content: 'Hello from my bot! #automation' }
-        ],
-        settings: {
-            delayBetweenActions: 10000,
-            maxActionsPerSession: 20,
-            randomizeDelays: true
+        
+        if (response.ok) {
+            console.log('✅ Профіль видалено:', profileId);
         }
-    };
-    
-    try {
-        const result = await apiRequest('/twitter/start', {
-            method: 'POST',
-            body: JSON.stringify(botConfig)
-        });
-        console.log('Complex bot started:', result);
-        return result;
     } catch (error) {
-        console.error('Failed to start complex bot:', error);
+        console.error('❌ Помилка видалення профілю:', error);
     }
 }
 
-// Масові операції
-async function bulkLike(profileId, tweetUrls) {
-    const botConfig = {
-        profileId,
-        tweetUrls
-    };
-    
-    try {
-        const result = await apiRequest('/twitter/bulk-like', {
-            method: 'POST',
-            body: JSON.stringify(botConfig)
-        });
-        console.log('Bulk like started:', result);
-        return result;
-    } catch (error) {
-        console.error('Failed to start bulk like:', error);
-    }
-}
+// ============================================================================
+// 🌍 ПРИКЛАДИ РОБОТИ З ПРОКСІ
+// ============================================================================
 
-async function bulkFollow(profileId, usernames) {
-    const botConfig = {
-        profileId,
-        usernames
-    };
-    
-    try {
-        const result = await apiRequest('/twitter/bulk-follow', {
-            method: 'POST',
-            body: JSON.stringify(botConfig)
-        });
-        console.log('Bulk follow started:', result);
-        return result;
-    } catch (error) {
-        console.error('Failed to start bulk follow:', error);
-    }
-}
-
-// Автоматичний лайк за хештегом
-async function autoLikeByHashtag(profileId, hashtag, count = 10) {
-    const botConfig = {
-        profileId,
-        hashtag,
-        count
-    };
-    
-    try {
-        const result = await apiRequest('/twitter/auto-like-hashtag', {
-            method: 'POST',
-            body: JSON.stringify(botConfig)
-        });
-        console.log('Auto like by hashtag started:', result);
-        return result;
-    } catch (error) {
-        console.error('Failed to start auto like by hashtag:', error);
-    }
-}
-
-// Отримання статусу ботів
-async function getBotStatus() {
-    try {
-        const status = await apiRequest('/twitter/sessions');
-        console.log('Bot status:', status);
-        return status;
-    } catch (error) {
-        console.error('Failed to get bot status:', error);
-    }
-}
-
-// Зупинка бота
-async function stopBot(sessionId) {
-    try {
-        const result = await apiRequest(`/twitter/stop/${sessionId}`, {
-            method: 'POST'
-        });
-        console.log('Bot stopped:', result);
-        return result;
-    } catch (error) {
-        console.error('Failed to stop bot:', error);
-    }
-}
-
-// === ПРИКЛАДИ РОБОТИ З ПРОКСІ ===
-
-// Додавання проксі
+/**
+ * Додавання нового проксі
+ */
 async function addProxy() {
-    const proxyData = {
-        host: 'proxy.example.com',
-        port: 8080,
-        type: 'http',
-        username: 'proxyuser',
-        password: 'proxypass'
-    };
-    
     try {
-        const proxy = await apiRequest('/proxies', {
+        const response = await fetch(`${BASE_URL}/api/proxies`, {
             method: 'POST',
-            body: JSON.stringify(proxyData)
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                name: 'My HTTP Proxy',
+                type: 'http',
+                host: 'proxy.example.com',
+                port: 8080,
+                username: 'user',
+                password: 'pass',
+                country: 'US',
+                city: 'New York'
+            })
         });
-        console.log('Proxy added:', proxy);
+        
+        const proxy = await response.json();
+        console.log('✅ Проксі додано:', proxy);
         return proxy;
     } catch (error) {
-        console.error('Failed to add proxy:', error);
+        console.error('❌ Помилка додавання проксі:', error);
     }
 }
 
-// Отримання всіх проксі
+/**
+ * Отримання всіх проксі
+ */
 async function getProxies() {
     try {
-        const proxies = await apiRequest('/proxies');
-        console.log('Proxies:', proxies);
+        const response = await fetch(`${BASE_URL}/api/proxies`);
+        const proxies = await response.json();
+        console.log('🌍 Проксі:', proxies);
         return proxies;
     } catch (error) {
-        console.error('Failed to get proxies:', error);
+        console.error('❌ Помилка отримання проксі:', error);
     }
 }
 
-// === ОТРИМАННЯ СТАТИСТИКИ ===
-
-// Отримання загальної статистики
-async function getStats() {
+/**
+ * Тестування проксі
+ */
+async function testProxy(proxyId) {
     try {
-        const stats = await apiRequest('/stats');
-        console.log('System stats:', stats);
-        return stats;
+        const response = await fetch(`${BASE_URL}/api/proxies/${proxyId}/test`, {
+            method: 'POST'
+        });
+        
+        const result = await response.json();
+        console.log('🧪 Результат тестування проксі:', result);
+        return result;
     } catch (error) {
-        console.error('Failed to get stats:', error);
+        console.error('❌ Помилка тестування проксі:', error);
     }
 }
 
-// === ПРИКЛАД ВИКОРИСТАННЯ ===
+/**
+ * Видалення проксі
+ */
+async function deleteProxy(proxyId) {
+    try {
+        const response = await fetch(`${BASE_URL}/api/proxies/${proxyId}`, {
+            method: 'DELETE'
+        });
+        
+        if (response.ok) {
+            console.log('✅ Проксі видалено:', proxyId);
+        }
+    } catch (error) {
+        console.error('❌ Помилка видалення проксі:', error);
+    }
+}
 
-async function runExample() {
-    console.log('=== Antidetect Browser API Examples ===\n');
+// ============================================================================
+// 🌐 ПРИКЛАДИ РОБОТИ З БРАУЗЕРАМИ
+// ============================================================================
+
+/**
+ * Створення браузера з профілем та проксі
+ */
+async function createBrowser(profileId, proxyId = null) {
+    try {
+        const browserData = {
+            profileId: profileId,
+            proxyId: proxyId,
+            options: {
+                headless: false,
+                userAgent: 'Custom User Agent String',
+                viewport: { width: 1366, height: 768 },
+                settings: {
+                    headless: false,
+                    incognito: false
+                }
+            }
+        };
+        
+        const response = await fetch(`${BASE_URL}/api/browsers`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(browserData)
+        });
+        
+        const browser = await response.json();
+        console.log('✅ Браузер створено:', browser);
+        return browser;
+    } catch (error) {
+        console.error('❌ Помилка створення браузера:', error);
+    }
+}
+
+/**
+ * Отримання всіх браузерів
+ */
+async function getBrowsers() {
+    try {
+        const response = await fetch(`${BASE_URL}/api/browsers`);
+        const browsers = await response.json();
+        console.log('🌐 Браузери:', browsers);
+        return browsers;
+    } catch (error) {
+        console.error('❌ Помилка отримання браузерів:', error);
+    }
+}
+
+/**
+ * Закриття браузера
+ */
+async function closeBrowser(browserId) {
+    try {
+        const response = await fetch(`${BASE_URL}/api/browsers/${browserId}`, {
+            method: 'DELETE'
+        });
+        
+        if (response.ok) {
+            console.log('✅ Браузер закрито:', browserId);
+        }
+    } catch (error) {
+        console.error('❌ Помилка закриття браузера:', error);
+    }
+}
+
+// ============================================================================
+// 🤖 ПРИКЛАДИ РОБОТИ З TWITTER BOT
+// ============================================================================
+
+/**
+ * Логін в Twitter
+ */
+async function loginToTwitter(browserId, username, password) {
+    try {
+        const response = await fetch(`${BASE_URL}/api/browsers/${browserId}/login-twitter`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password })
+        });
+        
+        const result = await response.json();
+        console.log('✅ Логін в Twitter:', result);
+        return result;
+    } catch (error) {
+        console.error('❌ Помилка логіну в Twitter:', error);
+    }
+}
+
+/**
+ * Виконання дії в Twitter
+ */
+async function performTwitterAction(browserId, action, params = {}) {
+    try {
+        const response = await fetch(`${BASE_URL}/api/browsers/${browserId}/twitter-action`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action, params })
+        });
+        
+        const result = await response.json();
+        console.log(`✅ Дія ${action} виконана:`, result);
+        return result;
+    } catch (error) {
+        console.error('❌ Помилка виконання дії:', error);
+    }
+}
+
+// Приклади дій в Twitter
+async function likeTweet(browserId, tweetUrl) {
+    return await performTwitterAction(browserId, 'like', { url: tweetUrl });
+}
+
+async function followUser(browserId, username) {
+    return await performTwitterAction(browserId, 'follow', { username });
+}
+
+async function retweet(browserId, tweetUrl) {
+    return await performTwitterAction(browserId, 'retweet', { url: tweetUrl });
+}
+
+async function postTweet(browserId, text) {
+    return await performTwitterAction(browserId, 'tweet', { text });
+}
+
+// ============================================================================
+// 📡 ПРИКЛАДИ РОБОТИ З WEBSOCKET
+// ============================================================================
+
+/**
+ * Підключення до WebSocket та отримання даних в реальному часі
+ */
+function setupWebSocket() {
+    // Підключення
+    socket.on('connect', () => {
+        console.log('🔌 WebSocket підключено');
+        
+        // Запит даних
+        socket.emit('get-profiles');
+        socket.emit('get-browsers');
+        socket.emit('get-proxies');
+        socket.emit('get-stats');
+    });
     
-    // Створення профілю
-    console.log('1. Creating profile...');
+    // Отримання профілів
+    socket.on('profiles-list', (profiles) => {
+        console.log('📋 Профілі (WebSocket):', profiles);
+    });
+    
+    // Отримання браузерів
+    socket.on('browsers-list', (browsers) => {
+        console.log('🌐 Браузери (WebSocket):', browsers);
+    });
+    
+    // Отримання проксі
+    socket.on('proxies-list', (proxies) => {
+        console.log('🌍 Проксі (WebSocket):', proxies);
+    });
+    
+    // Отримання статистики
+    socket.on('stats-updated', (stats) => {
+        console.log('📊 Статистика:', stats);
+    });
+    
+    // Отримання логів
+    socket.on('logs-updated', (logs) => {
+        console.log('📝 Логи:', logs);
+    });
+    
+    // Обробка помилок
+    socket.on('error', (error) => {
+        console.error('❌ WebSocket помилка:', error);
+    });
+    
+    // Відключення
+    socket.on('disconnect', () => {
+        console.log('🔌 WebSocket відключено');
+    });
+}
+
+/**
+ * Створення профілю через WebSocket
+ */
+function createProfileViaWebSocket(profileData) {
+    socket.emit('create-profile', profileData);
+}
+
+/**
+ * Створення браузера через WebSocket
+ */
+function createBrowserViaWebSocket(browserData) {
+    socket.emit('create-browser', browserData);
+}
+
+/**
+ * Додавання проксі через WebSocket
+ */
+function addProxyViaWebSocket(proxyData) {
+    socket.emit('add-proxy', proxyData);
+}
+
+// ============================================================================
+// 🎯 КОМПЛЕКСНІ ПРИКЛАДИ
+// ============================================================================
+
+/**
+ * Повний приклад: створення профілю, проксі та браузера
+ */
+async function fullExample() {
+    console.log('🚀 Початок комплексного прикладу...');
+    
+    // 1. Створення профілю
     const profile = await createProfile();
+    if (!profile) return;
     
-    if (profile) {
-        // Запуск різних типів ботів
-        console.log('\n2. Starting different bot types...');
-        
-        // Лайк твіту
-        await likeTweet(profile.id, 'https://twitter.com/example/status/123456789');
-        
-        // Підписка на користувача
-        await followUser(profile.id, 'example_user');
-        
-        // Постинг твіту
-        await postTweet(profile.id, 'Hello from API! #antidetect #automation');
-        
-        // Масові операції
-        const tweetUrls = [
-            'https://twitter.com/user1/status/111111111',
-            'https://twitter.com/user2/status/222222222',
-            'https://twitter.com/user3/status/333333333'
-        ];
-        await bulkLike(profile.id, tweetUrls);
-        
-        const usernames = ['user1', 'user2', 'user3', 'user4', 'user5'];
-        await bulkFollow(profile.id, usernames);
-        
-        // Автоматичний лайк за хештегом
-        await autoLikeByHashtag(profile.id, 'technology', 5);
-        
-        // Отримання статусу
-        console.log('\n3. Getting bot status...');
-        await getBotStatus();
-        
-        // Отримання статистики
-        console.log('\n4. Getting system stats...');
-        await getStats();
-    }
+    // 2. Додавання проксі
+    const proxy = await addProxy();
+    if (!proxy) return;
     
-    // Робота з проксі
-    console.log('\n5. Working with proxies...');
-    await addProxy();
-    await getProxies();
+    // 3. Створення браузера
+    const browser = await createBrowser(profile.id, proxy.id);
+    if (!browser) return;
+    
+    console.log('✅ Комплексний приклад завершено!');
+    console.log('📋 Профіль:', profile.name);
+    console.log('🌍 Проксі:', proxy.name);
+    console.log('🌐 Браузер ID:', browser.id);
 }
 
-// Експорт функцій для використання в інших модулях
-module.exports = {
-    createProfile,
-    getProfiles,
-    getProfile,
-    updateProfile,
-    deleteProfile,
-    likeTweet,
-    followUser,
-    retweet,
-    postTweet,
-    startComplexBot,
-    bulkLike,
-    bulkFollow,
-    autoLikeByHashtag,
-    getBotStatus,
-    stopBot,
-    addProxy,
-    getProxies,
-    getStats,
-    runExample
-};
+/**
+ * Приклад автоматизації Twitter
+ */
+async function twitterAutomationExample(browserId, username, password) {
+    console.log('🤖 Початок автоматизації Twitter...');
+    
+    // 1. Логін в Twitter
+    const loginResult = await loginToTwitter(browserId, username, password);
+    if (!loginResult.success) {
+        console.error('❌ Помилка логіну в Twitter');
+        return;
+    }
+    
+    // 2. Виконання дій
+    await likeTweet(browserId, 'https://twitter.com/example/status/123');
+    await followUser(browserId, 'example_user');
+    await postTweet(browserId, 'Hello from Advanced Antidetect Browser! 🚀');
+    
+    console.log('✅ Автоматизація Twitter завершена!');
+}
 
-// Запуск прикладу, якщо файл виконується напряму
-if (require.main === module) {
-    runExample().catch(console.error);
-} 
+// ============================================================================
+// 🧪 ТЕСТУВАННЯ API
+// ============================================================================
+
+/**
+ * Тестування всіх API endpoints
+ */
+async function testAllAPI() {
+    console.log('🧪 Початок тестування API...');
+    
+    try {
+        // Тест статусу сервера
+        const statusResponse = await fetch(`${BASE_URL}/api/status`);
+        const status = await statusResponse.json();
+        console.log('✅ Статус сервера:', status);
+        
+        // Тест профілів
+        const profiles = await getProfiles();
+        console.log('✅ Профілі отримано:', profiles.length);
+        
+        // Тест проксі
+        const proxies = await getProxies();
+        console.log('✅ Проксі отримано:', proxies.length);
+        
+        // Тест браузерів
+        const browsers = await getBrowsers();
+        console.log('✅ Браузери отримано:', browsers.length);
+        
+        console.log('🎉 Всі API тести пройшли успішно!');
+    } catch (error) {
+        console.error('❌ Помилка тестування API:', error);
+    }
+}
+
+// ============================================================================
+// 📤 ЕКСПОРТ ФУНКЦІЙ
+// ============================================================================
+
+// Експорт для використання в інших файлах
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = {
+        // Профілі
+        createProfile,
+        getProfiles,
+        deleteProfile,
+        
+        // Проксі
+        addProxy,
+        getProxies,
+        testProxy,
+        deleteProxy,
+        
+        // Браузери
+        createBrowser,
+        getBrowsers,
+        closeBrowser,
+        
+        // Twitter
+        loginToTwitter,
+        performTwitterAction,
+        likeTweet,
+        followUser,
+        retweet,
+        postTweet,
+        
+        // WebSocket
+        setupWebSocket,
+        createProfileViaWebSocket,
+        createBrowserViaWebSocket,
+        addProxyViaWebSocket,
+        
+        // Комплексні приклади
+        fullExample,
+        twitterAutomationExample,
+        testAllAPI
+    };
+}
+
+// Автоматичне налаштування WebSocket при завантаженні
+if (typeof window !== 'undefined') {
+    setupWebSocket();
+}
+
+console.log('📚 API Examples завантажено!');
+console.log('💡 Використовуйте функції для роботи з Advanced Antidetect Browser'); 

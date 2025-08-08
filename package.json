@@ -1,26 +1,52 @@
 {
-  "name": "antidetect-browser",
-  "version": "1.0.0",
-  "description": "Advanced antidetect browser with profile management and Twitter bot control panel",
-  "main": "src/index.js",
+  "name": "advanced-antidetect-browser",
+  "version": "2.0.0",
+  "description": "Advanced Antidetect Browser with Proxy Management, Profile Management, and Twitter Bot Integration",
+  "main": "src/index-advanced-pro.js",
   "scripts": {
-    "start": "node src/index.js",
-    "dev": "nodemon src/index.js",
+    "start": "node start.js",
+    "dev": "nodemon src/index-advanced-pro.js",
+    "server": "node src/index-advanced-pro.js",
+    "basic": "node src/index-basic.js",
+    "advanced": "node src/index-advanced.js",
+    "simple": "node src/index-simple.js",
+    "install-browsers": "npx playwright install",
     "test": "node test-server.js"
   },
+  "keywords": [
+    "antidetect",
+    "browser",
+    "automation",
+    "proxy",
+    "twitter",
+    "playwright",
+    "fingerprint",
+    "bot"
+  ],
+  "author": "Your Name",
+  "license": "MIT",
   "dependencies": {
-    "express": "4.18.2",
-    "dotenv": "16.3.1",
-    "playwright": "1.40.0",
-    "ghost-cursor": "1.1.4",
-    "socket.io": "4.7.4",
-    "lowdb": "1.0.0",
-    "uuid": "9.0.1",
-    "fs-extra": "11.1.1",
-    "winston": "3.11.0",
-    "cors": "2.8.5"
+    "express": "^4.18.2",
+    "dotenv": "^16.3.1",
+    "playwright": "^1.40.0",
+    "ghost-cursor": "^1.1.8",
+    "socket.io": "^4.7.4",
+    "lowdb": "^1.0.0",
+    "uuid": "^9.0.1",
+    "fs-extra": "^11.1.1",
+    "winston": "^3.11.0",
+    "cors": "^2.8.5",
+    "nodemon": "^3.0.2"
   },
-  "devDependencies": {
-    "nodemon": "3.0.1"
-  }
+  "engines": {
+    "node": ">=16.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "your-repository-url"
+  },
+  "bugs": {
+    "url": "your-repository-url/issues"
+  },
+  "homepage": "your-repository-url#readme"
 } 
