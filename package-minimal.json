@@ -1,0 +1,15 @@
+{
+  "name": "antidetect-browser",
+  "version": "1.0.0",
+  "description": "Advanced antidetect browser with profile management and Twitter bot control panel",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "nodemon src/index.js",
+    "test": "node test-server.js"
+  },
+  "dependencies": {
+    "express": "4.18.2",
+    "dotenv": "16.3.1"
+  }
+} 
