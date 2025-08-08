@@ -73,6 +73,115 @@ io.on('connection', (socket) => {
             socket.emit('error', { message: error.message });
         }
     });
+
+    // Масове створення профілів
+    socket.on('create-multiple-profiles', async (profilesData) => {
+        try {
+            const result = await profileManager.createMultipleProfiles(profilesData);
+            socket.emit('profiles-bulk-created', result);
+            io.emit('profiles-list', profileManager.getAllProfiles());
+        } catch (error) {
+            socket.emit('error', { message: error.message });
+        }
+    });
+
+    // Створення профілів з шаблону
+    socket.on('create-profiles-from-template', async (data) => {
+        try {
+            const result = await profileManager.createProfilesFromTemplate(data.template, data.count, data.prefix);
+            socket.emit('profiles-bulk-created', result);
+            io.emit('profiles-list', profileManager.getAllProfiles());
+        } catch (error) {
+            socket.emit('error', { message: error.message });
+        }
+    });
+
+    // Створення профілів з User-Agent
+    socket.on('create-profiles-with-useragents', async (data) => {
+        try {
+            const result = await profileManager.createProfilesWithUserAgents(data.userAgents, data.prefix, data.baseConfig);
+            socket.emit('profiles-bulk-created', result);
+            io.emit('profiles-list', profileManager.getAllProfiles());
+        } catch (error) {
+            socket.emit('error', { message: error.message });
+        }
+    });
+
+    // Створення профілів країн
+    socket.on('create-country-profiles', async (data) => {
+        try {
+            const result = await profileManager.createCountryProfiles(data.countries, data.prefix);
+            socket.emit('profiles-bulk-created', result);
+            io.emit('profiles-list', profileManager.getAllProfiles());
+        } catch (error) {
+            socket.emit('error', { message: error.message });
+        }
+    });
+
+    // Створення профілів з розмірами екрану
+    socket.on('create-viewport-profiles', async (data) => {
+        try {
+            const result = await profileManager.createViewportProfiles(data.viewports, data.prefix, data.baseConfig);
+            socket.emit('profiles-bulk-created', result);
+            io.emit('profiles-list', profileManager.getAllProfiles());
+        } catch (error) {
+            socket.emit('error', { message: error.message });
+        }
+    });
+
+    // Створення профілів з тексту
+    socket.on('create-profiles-from-text', async (data) => {
+        try {
+            const result = await profileManager.createProfilesFromText(data.profileText, data.format);
+            socket.emit('profiles-bulk-created', result);
+            io.emit('profiles-list', profileManager.getAllProfiles());
+        } catch (error) {
+            socket.emit('error', { message: error.message });
+        }
+    });
+
+    // Створення профілів з файлу
+    socket.on('create-profiles-from-file', async (data) => {
+        try {
+            const result = await profileManager.createProfilesFromFile(data.filePath, data.format);
+            socket.emit('profiles-bulk-created', result);
+            io.emit('profiles-list', profileManager.getAllProfiles());
+        } catch (error) {
+            socket.emit('error', { message: error.message });
+        }
+    });
+
+    // Експорт профілів
+    socket.on('export-profiles', async (data) => {
+        try {
+            const result = await profileManager.exportProfiles(data.filePath, data.format);
+            socket.emit('profiles-exported', { success: true, filePath: data.filePath });
+        } catch (error) {
+            socket.emit('error', { message: error.message });
+        }
+    });
+
+    // Масове видалення профілів
+    socket.on('delete-multiple-profiles', async (profileIds) => {
+        try {
+            const result = await profileManager.deleteMultipleProfiles(profileIds);
+            socket.emit('profiles-bulk-deleted', result);
+            io.emit('profiles-list', profileManager.getAllProfiles());
+        } catch (error) {
+            socket.emit('error', { message: error.message });
+        }
+    });
+
+    // Клонування профілю
+    socket.on('clone-profile', async (data) => {
+        try {
+            const result = await profileManager.cloneProfile(data.profileId, data.newName);
+            socket.emit('profile-cloned', result);
+            io.emit('profiles-list', profileManager.getAllProfiles());
+        } catch (error) {
+            socket.emit('error', { message: error.message });
+        }
+    });
     
     // Видалення профілю
     socket.on('delete-profile', async (profileId) => {
@@ -128,6 +237,59 @@ io.on('connection', (socket) => {
         try {
             const proxy = await proxyManager.addProxy(proxyData);
             socket.emit('proxy-added', proxy);
+            io.emit('proxies-list', proxyManager.getAllProxies());
+        } catch (error) {
+            socket.emit('error', { message: error.message });
+        }
+    });
+
+    // Масове додавання проксі з тексту
+    socket.on('add-proxies-from-text', async (data) => {
+        try {
+            const result = await proxyManager.addProxiesFromText(data.proxyText, data.defaultType);
+            socket.emit('proxies-bulk-added', result);
+            io.emit('proxies-list', proxyManager.getAllProxies());
+        } catch (error) {
+            socket.emit('error', { message: error.message });
+        }
+    });
+
+    // Масове додавання проксі з файлу
+    socket.on('add-proxies-from-file', async (data) => {
+        try {
+            const result = await proxyManager.addProxiesFromFile(data.filePath, data.defaultType);
+            socket.emit('proxies-bulk-added', result);
+            io.emit('proxies-list', proxyManager.getAllProxies());
+        } catch (error) {
+            socket.emit('error', { message: error.message });
+        }
+    });
+
+    // Експорт проксі
+    socket.on('export-proxies', async (data) => {
+        try {
+            const result = await proxyManager.exportProxies(data.filePath, data.format);
+            socket.emit('proxies-exported', { success: true, filePath: data.filePath });
+        } catch (error) {
+            socket.emit('error', { message: error.message });
+        }
+    });
+
+    // Масове тестування проксі
+    socket.on('test-multiple-proxies', async (proxyIds) => {
+        try {
+            const result = await proxyManager.testMultipleProxies(proxyIds);
+            socket.emit('proxies-bulk-tested', result);
+        } catch (error) {
+            socket.emit('error', { message: error.message });
+        }
+    });
+
+    // Очищення неактивних проксі
+    socket.on('cleanup-proxies', async (timeout) => {
+        try {
+            const result = await proxyManager.cleanupInactiveProxies(timeout);
+            socket.emit('proxies-cleaned', result);
             io.emit('proxies-list', proxyManager.getAllProxies());
         } catch (error) {
             socket.emit('error', { message: error.message });
@@ -214,6 +376,116 @@ app.post('/api/profiles', async (req, res) => {
     }
 });
 
+// Масове створення профілів
+app.post('/api/profiles/bulk', async (req, res) => {
+    try {
+        const { profiles } = req.body;
+        const result = await profileManager.createMultipleProfiles(profiles);
+        res.json(result);
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// Створення профілів з шаблону
+app.post('/api/profiles/template', async (req, res) => {
+    try {
+        const { template, count, prefix = 'Profile' } = req.body;
+        const result = await profileManager.createProfilesFromTemplate(template, count, prefix);
+        res.json(result);
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// Створення профілів з User-Agent
+app.post('/api/profiles/useragents', async (req, res) => {
+    try {
+        const { userAgents, prefix = 'Profile', baseConfig = {} } = req.body;
+        const result = await profileManager.createProfilesWithUserAgents(userAgents, prefix, baseConfig);
+        res.json(result);
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// Створення профілів країн
+app.post('/api/profiles/countries', async (req, res) => {
+    try {
+        const { countries, prefix = 'Country' } = req.body;
+        const result = await profileManager.createCountryProfiles(countries, prefix);
+        res.json(result);
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// Створення профілів з розмірами екрану
+app.post('/api/profiles/viewports', async (req, res) => {
+    try {
+        const { viewports, prefix = 'Viewport', baseConfig = {} } = req.body;
+        const result = await profileManager.createViewportProfiles(viewports, prefix, baseConfig);
+        res.json(result);
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// Створення профілів з тексту
+app.post('/api/profiles/text', async (req, res) => {
+    try {
+        const { profileText, format = 'json' } = req.body;
+        const result = await profileManager.createProfilesFromText(profileText, format);
+        res.json(result);
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// Створення профілів з файлу
+app.post('/api/profiles/file', async (req, res) => {
+    try {
+        const { filePath, format = 'json' } = req.body;
+        const result = await profileManager.createProfilesFromFile(filePath, format);
+        res.json(result);
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// Експорт профілів
+app.post('/api/profiles/export', async (req, res) => {
+    try {
+        const { filePath, format = 'json' } = req.body;
+        const result = await profileManager.exportProfiles(filePath, format);
+        res.json({ success: true, filePath });
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// Масове видалення профілів
+app.delete('/api/profiles/bulk', async (req, res) => {
+    try {
+        const { profileIds } = req.body;
+        const result = await profileManager.deleteMultipleProfiles(profileIds);
+        res.json(result);
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// Клонування профілю
+app.post('/api/profiles/clone', async (req, res) => {
+    try {
+        const { profileId, newName } = req.body;
+        const result = await profileManager.cloneProfile(profileId, newName);
+        res.json(result);
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
 app.delete('/api/profiles/:id', async (req, res) => {
     try {
         await profileManager.deleteProfile(req.params.id);
@@ -260,6 +532,61 @@ app.post('/api/proxies', async (req, res) => {
     try {
         const proxy = await proxyManager.addProxy(req.body);
         res.json(proxy);
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// Масове додавання проксі з тексту
+app.post('/api/proxies/bulk-text', async (req, res) => {
+    try {
+        const { proxyText, defaultType = 'http' } = req.body;
+        const result = await proxyManager.addProxiesFromText(proxyText, defaultType);
+        res.json(result);
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// Масове додавання проксі з файлу
+app.post('/api/proxies/bulk-file', async (req, res) => {
+    try {
+        const { filePath, defaultType = 'http' } = req.body;
+        const result = await proxyManager.addProxiesFromFile(filePath, defaultType);
+        res.json(result);
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// Експорт проксі
+app.post('/api/proxies/export', async (req, res) => {
+    try {
+        const { filePath, format = 'txt' } = req.body;
+        const result = await proxyManager.exportProxies(filePath, format);
+        res.json({ success: true, filePath });
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// Масове тестування проксі
+app.post('/api/proxies/test-multiple', async (req, res) => {
+    try {
+        const { proxyIds } = req.body;
+        const result = await proxyManager.testMultipleProxies(proxyIds);
+        res.json(result);
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// Очищення неактивних проксі
+app.post('/api/proxies/cleanup', async (req, res) => {
+    try {
+        const { timeout = 5000 } = req.body;
+        const result = await proxyManager.cleanupInactiveProxies(timeout);
+        res.json(result);
     } catch (error) {
         res.status(500).json({ error: error.message });
     }

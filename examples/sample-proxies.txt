@@ -1,0 +1,10 @@
+192.168.1.100:8080
+10.0.0.1:3128
+proxy1.example.com:1080
+proxy2.example.com:8080:user1:pass1
+proxy3.example.com:3128:user2:pass2
+127.0.0.1:8888
+172.16.0.1:8080
+192.168.0.100:3128
+proxy4.example.com:1080
+proxy5.example.com:8080 

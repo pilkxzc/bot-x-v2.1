@@ -1,0 +1,43 @@
+[
+  {
+    "name": "Desktop_Windows_1",
+    "type": "desktop",
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+    "platform": "windows",
+    "language": "en-US",
+    "timezone": "America/New_York"
+  },
+  {
+    "name": "Desktop_Mac_1",
+    "type": "desktop",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+    "platform": "macos",
+    "language": "en-US",
+    "timezone": "America/Los_Angeles"
+  },
+  {
+    "name": "Mobile_Android_1",
+    "type": "mobile",
+    "userAgent": "Mozilla/5.0 (Linux; Android 13; SM-G991B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
+    "platform": "android",
+    "language": "en-US",
+    "timezone": "America/Chicago"
+  },
+  {
+    "name": "Desktop_Linux_1",
+    "type": "desktop",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+    "platform": "linux",
+    "language": "en-US",
+    "timezone": "Europe/London"
+  },
+  {
+    "name": "Mobile_iOS_1",
+    "type": "mobile",
+    "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1.2 Mobile/15E148 Safari/604.1",
+    "platform": "ios",
+    "language": "en-US",
+    "timezone": "America/New_York"
+  }
+] 
+] 
