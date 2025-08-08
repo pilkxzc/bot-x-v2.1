@@ -21,7 +21,7 @@ const port = process.env.PORT || 3000;
 
 // Middleware
 app.use(express.json());
-app.use(express.static(path.join(__dirname, '../ui')));
+app.use(express.static(path.join(__dirname, 'ui')));
 
 // WebSocket підключення
 io.on('connection', (socket) => {
@@ -398,7 +398,7 @@ app.get('/browser/:id/page', async (req, res) => {
 
 // Розширена dashboard
 app.get('/advanced-dashboard', (req, res) => {
-    res.sendFile(path.join(__dirname, '../ui/advanced-dashboard.html'));
+    res.sendFile(path.join(__dirname, 'ui/advanced-dashboard.html'));
 });
 
 // Redirect root to advanced dashboard
