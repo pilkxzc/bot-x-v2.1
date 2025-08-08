@@ -85,7 +85,7 @@ function checkAndFreePort(port = 3000) {
 function startServer() {
     console.log('🌐 Запуск Advanced Antidetect Browser...');
     
-    const server = spawn('node', ['src/index-advanced-pro.js'], { 
+    const server = spawn('node', ['src/main.js'], { 
         stdio: 'inherit',
         env: { ...process.env, PORT: '3000' }
     });

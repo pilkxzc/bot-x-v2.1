@@ -33,6 +33,7 @@ http://localhost:3000
 ### 🔧 **Управління профілями**
 - Створення кастомних профілів браузера
 - Налаштування User-Agent, Viewport, Locale
+- **🆕 Квантові профілі** - профіль і браузер як єдине ціле
 - **Масове створення з шаблонів**
 - **Створення профілів з User-Agent списків**
 - **Створення профілів країн та розмірів екрану**
@@ -52,6 +53,7 @@ http://localhost:3000
 - **Експорт в різних форматах (TXT, JSON, CSV)**
 - **Масове тестування та очищення**
 - **Вибір та масові операції з проксі**
+- **🆕 Видалення всіх проксі за раз**
 - **Очищення неактивних проксі**
 - Групування та організація
 
@@ -206,6 +208,22 @@ advanced-antidetect-browser/
 - `POST /api/browsers/:id/login-twitter` - Логін в Twitter
 - `POST /api/browsers/:id/twitter-action` - Виконати дію
 
+### 🆕 Квантові Профілі
+- `POST /api/quantum/create` - Створити квантовий профіль
+- `GET /api/quantum/all` - Отримати всі квантові профілі
+- `GET /api/quantum/:id` - Отримати квантовий профіль
+- `POST /api/quantum/:id/activate` - Активувати профіль
+- `POST /api/quantum/:id/deactivate` - Деактивувати профіль
+- `POST /api/quantum/:id/use` - Використати профіль для дії
+- `PUT /api/quantum/:id` - Оновити профіль
+- `DELETE /api/quantum/:id` - Видалити профіль
+- `POST /api/quantum/bulk/create` - Масове створення
+- `POST /api/quantum/close-all` - Закрити всі активні профілі
+- `GET /api/quantum/stats/overview` - Статистика
+- `GET /api/quantum/active/list` - Активні профілі
+- `GET /api/quantum/:id/export` - Експорт профілю
+- `POST /api/quantum/import` - Імпорт профілю
+
 ## 🎯 Приклади використання
 
 ### Масові операції
@@ -341,6 +359,52 @@ socket.emit('create-profile', {
   name: 'New Profile',
   type: 'mobile'
 });
+```
+
+### 🆕 Квантові Профілі
+```javascript
+// Створення квантового профілю
+const quantumProfile = await fetch('/api/quantum/create', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    name: 'My Quantum Profile',
+    type: 'desktop',
+    platform: 'windows',
+    language: 'uk-UA',
+    timezone: 'Europe/Kiev',
+    headless: false,
+    autoSave: true,
+    autoRestore: true
+  })
+}).then(r => r.json());
+
+// Активація профілю
+await fetch(`/api/quantum/${quantumProfile.id}/activate`, {
+  method: 'POST'
+});
+
+// Використання профілю для дії
+await fetch(`/api/quantum/${quantumProfile.id}/use`, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    action: 'navigate',
+    params: { url: 'https://twitter.com' }
+  })
+});
+
+// Масове створення квантових профілів
+const bulkResults = await fetch('/api/quantum/bulk/create', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    profiles: [
+      { name: 'Quantum Profile 1', type: 'desktop' },
+      { name: 'Quantum Profile 2', type: 'mobile' }
+    ]
+  })
+}).then(r => r.json());
 ```
 
 ## 🛡️ Безпека

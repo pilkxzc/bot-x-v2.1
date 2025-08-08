@@ -573,6 +573,230 @@ class BrowserManager {
     generateId() {
         return Math.random().toString(36).substr(2, 9);
     }
+
+    // === БРАУЗЕР КОНТРОЛЬ ===
+    
+    // Отримання браузера для контролю
+    getBrowserForControl(browserId) {
+        const browserData = this.browsers.get(browserId);
+        if (!browserData) {
+            throw new Error('Browser not found');
+        }
+        return browserData;
+    }
+
+    // Навігація до URL
+    async navigateTo(browserId, url) {
+        try {
+            const browserData = this.getBrowserForControl(browserId);
+            await browserData.page.goto(url, { waitUntil: 'networkidle' });
+            console.log(`🌐 Navigated to: ${url}`);
+            return { success: true, url, title: await browserData.page.title() };
+        } catch (error) {
+            console.error('❌ Navigation error:', error);
+            throw error;
+        }
+    }
+
+    // Клік по елементу
+    async clickElement(browserId, selector, options = {}) {
+        try {
+            const browserData = this.getBrowserForControl(browserId);
+            const element = await browserData.page.$(selector);
+            if (!element) {
+                throw new Error(`Element not found: ${selector}`);
+            }
+            
+            if (options.useCursor && browserData.cursor) {
+                await browserData.cursor.click(selector);
+            } else {
+                await element.click(options);
+            }
+            
+            console.log(`🖱️ Clicked element: ${selector}`);
+            return { success: true, selector };
+        } catch (error) {
+            console.error('❌ Click error:', error);
+            throw error;
+        }
+    }
+
+    // Введення тексту
+    async typeText(browserId, selector, text, options = {}) {
+        try {
+            const browserData = this.getBrowserForControl(browserId);
+            const element = await browserData.page.$(selector);
+            if (!element) {
+                throw new Error(`Element not found: ${selector}`);
+            }
+            
+            if (options.clearFirst) {
+                await element.clear();
+            }
+            
+            if (options.useCursor && browserData.cursor) {
+                await browserData.cursor.click(selector);
+                await browserData.page.keyboard.type(text, { delay: options.delay || 50 });
+            } else {
+                await element.type(text, options);
+            }
+            
+            console.log(`⌨️ Typed text in: ${selector}`);
+            return { success: true, selector, text };
+        } catch (error) {
+            console.error('❌ Type error:', error);
+            throw error;
+        }
+    }
+
+    // Скролінг
+    async scroll(browserId, direction = 'down', amount = 500) {
+        try {
+            const browserData = this.getBrowserForControl(browserId);
+            const scrollOptions = {
+                down: { x: 0, y: amount },
+                up: { x: 0, y: -amount },
+                left: { x: -amount, y: 0 },
+                right: { x: amount, y: 0 }
+            };
+            
+            await browserData.page.evaluate((options) => {
+                window.scrollBy(options.x, options.y);
+            }, scrollOptions[direction] || scrollOptions.down);
+            
+            console.log(`📜 Scrolled ${direction}: ${amount}px`);
+            return { success: true, direction, amount };
+        } catch (error) {
+            console.error('❌ Scroll error:', error);
+            throw error;
+        }
+    }
+
+    // Отримання тексту елемента
+    async getElementText(browserId, selector) {
+        try {
+            const browserData = this.getBrowserForControl(browserId);
+            const text = await browserData.page.$eval(selector, el => el.textContent);
+            return { success: true, selector, text: text.trim() };
+        } catch (error) {
+            console.error('❌ Get text error:', error);
+            throw error;
+        }
+    }
+
+    // Отримання атрибута елемента
+    async getElementAttribute(browserId, selector, attribute) {
+        try {
+            const browserData = this.getBrowserForControl(browserId);
+            const value = await browserData.page.$eval(selector, (el, attr) => el.getAttribute(attr), attribute);
+            return { success: true, selector, attribute, value };
+        } catch (error) {
+            console.error('❌ Get attribute error:', error);
+            throw error;
+        }
+    }
+
+    // Очікування елемента
+    async waitForElement(browserId, selector, timeout = 10000) {
+        try {
+            const browserData = this.getBrowserForControl(browserId);
+            await browserData.page.waitForSelector(selector, { timeout });
+            console.log(`⏳ Element appeared: ${selector}`);
+            return { success: true, selector };
+        } catch (error) {
+            console.error('❌ Wait for element error:', error);
+            throw error;
+        }
+    }
+
+    // Скріншот
+    async takeScreenshot(browserId, options = {}) {
+        try {
+            const browserData = this.getBrowserForControl(browserId);
+            const screenshot = await browserData.page.screenshot(options);
+            console.log(`📸 Screenshot taken`);
+            return { success: true, screenshot: screenshot.toString('base64') };
+        } catch (error) {
+            console.error('❌ Screenshot error:', error);
+            throw error;
+        }
+    }
+
+    // Виконання JavaScript
+    async executeScript(browserId, script, ...args) {
+        try {
+            const browserData = this.getBrowserForControl(browserId);
+            const result = await browserData.page.evaluate(script, ...args);
+            console.log(`🔧 Script executed`);
+            return { success: true, result };
+        } catch (error) {
+            console.error('❌ Script execution error:', error);
+            throw error;
+        }
+    }
+
+    // Отримання поточної URL
+    async getCurrentUrl(browserId) {
+        try {
+            const browserData = this.getBrowserForControl(browserId);
+            const url = browserData.page.url();
+            const title = await browserData.page.title();
+            return { success: true, url, title };
+        } catch (error) {
+            console.error('❌ Get URL error:', error);
+            throw error;
+        }
+    }
+
+    // Отримання cookies
+    async getCookies(browserId) {
+        try {
+            const browserData = this.getBrowserForControl(browserId);
+            const cookies = await browserData.page.context().cookies();
+            return { success: true, cookies };
+        } catch (error) {
+            console.error('❌ Get cookies error:', error);
+            throw error;
+        }
+    }
+
+    // Встановлення cookies
+    async setCookies(browserId, cookies) {
+        try {
+            const browserData = this.getBrowserForControl(browserId);
+            await browserData.page.context().addCookies(cookies);
+            console.log(`🍪 Cookies set: ${cookies.length}`);
+            return { success: true, count: cookies.length };
+        } catch (error) {
+            console.error('❌ Set cookies error:', error);
+            throw error;
+        }
+    }
+
+    // Отримання інформації про браузер
+    async getBrowserInfo(browserId) {
+        try {
+            const browserData = this.getBrowserForControl(browserId);
+            const url = browserData.page.url();
+            const title = await browserData.page.title();
+            const viewport = browserData.page.viewportSize();
+            
+            return {
+                success: true,
+                id: browserId,
+                profile: browserData.profile,
+                proxy: browserData.proxy,
+                status: browserData.status,
+                url,
+                title,
+                viewport,
+                createdAt: browserData.createdAt
+            };
+        } catch (error) {
+            console.error('❌ Get browser info error:', error);
+            throw error;
+        }
+    }
 }
 
 module.exports = BrowserManager; 

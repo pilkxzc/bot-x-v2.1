@@ -1,6 +1,7 @@
 // Глобальні змінні
 let socket;
 let profiles = [];
+let quantumProfiles = [];
 let activeSessions = [];
 let logs = [];
 
@@ -84,10 +85,17 @@ function setupEventListeners() {
     document.getElementById('profileForm').addEventListener('submit', createProfile);
     
     // Proxy management
+    document.getElementById('deleteAllProxiesBtn').addEventListener('click', deleteAllProxies);
     document.getElementById('addProxyBtn').addEventListener('click', showAddProxyModal);
     document.getElementById('closeProxyModal').addEventListener('click', hideAddProxyModal);
     document.getElementById('cancelProxy').addEventListener('click', hideAddProxyModal);
     document.getElementById('proxyForm').addEventListener('submit', addProxy);
+    
+    // Quantum profile management
+    document.getElementById('createQuantumProfileBtn').addEventListener('click', showCreateQuantumProfileModal);
+    document.getElementById('closeQuantumProfileModal').addEventListener('click', hideCreateQuantumProfileModal);
+    document.getElementById('cancelQuantumProfile').addEventListener('click', hideCreateQuantumProfileModal);
+    document.getElementById('quantumProfileForm').addEventListener('submit', createQuantumProfile);
     
     // Bot control
     document.getElementById('botForm').addEventListener('submit', startBot);
@@ -123,6 +131,9 @@ function switchTab(tabName) {
         case 'profiles':
             loadProfiles();
             break;
+        case 'quantum':
+            loadQuantumProfiles();
+            break;
         case 'twitter':
             loadBotStatus();
             break;
@@ -138,6 +149,7 @@ function switchTab(tabName) {
 // Завантаження початкових даних
 function loadInitialData() {
     loadProfiles();
+    loadQuantumProfiles();
     loadBotStatus();
     loadStats();
 }
@@ -555,6 +567,41 @@ function deleteProxy(proxyId) {
     }
 }
 
+// Видалення всіх проксі
+function deleteAllProxies() {
+    fetch('/api/proxies')
+        .then(response => response.json())
+        .then(proxies => {
+            const proxyCount = proxies.length;
+            if (proxyCount === 0) {
+                showNotification('No proxies to delete', 'info');
+                return;
+            }
+            
+            if (confirm(`Are you sure you want to delete ALL ${proxyCount} proxies? This action cannot be undone!`)) {
+                fetch('/api/proxies', {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    showNotification(data.message || `Successfully deleted ${data.deleted} proxies`, 'success');
+                    loadProxies();
+                })
+                .catch(error => {
+                    showNotification('Failed to delete all proxies', 'error');
+                    console.error('Error deleting all proxies:', error);
+                });
+            }
+        })
+        .catch(error => {
+            showNotification('Failed to load proxies', 'error');
+            console.error('Error loading proxies:', error);
+        });
+}
+
 // === LOGS MANAGEMENT ===
 
 // Завантаження логів
@@ -586,25 +633,293 @@ function clearLogs() {
 // Завантаження статистики
 function loadStats() {
     fetch('/api/stats')
-        .then(response => response.json())
+        .then(response => {
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            const contentType = response.headers.get('content-type');
+            if (!contentType || !contentType.includes('application/json')) {
+                throw new Error('Response is not JSON');
+            }
+            return response.json();
+        })
         .then(data => {
             updateStats(data);
         })
         .catch(error => {
             console.error('Failed to load stats:', error);
+            // Set default values when stats fail to load
+            document.getElementById('activeProfiles').textContent = '0';
+            document.getElementById('activeBots').textContent = '0';
+            document.getElementById('totalLikes').textContent = '0';
+            document.getElementById('totalFollows').textContent = '0';
+            document.getElementById('quantumProfiles').textContent = '0';
         });
 }
 
 // Оновлення статистики
 function updateStats(data) {
+    // Check if data exists and is valid
+    if (!data || typeof data !== 'object') {
+        console.error('Invalid stats data received:', data);
+        return;
+    }
+    
     if (data.browser) {
-        document.getElementById('activeProfiles').textContent = data.browser.activeBrowsers;
+        document.getElementById('activeProfiles').textContent = data.browser.activeBrowsers || 0;
     }
     
     if (data.twitter) {
-        document.getElementById('activeBots').textContent = data.twitter.activeSessions;
+        document.getElementById('activeBots').textContent = data.twitter.activeSessions || 0;
         document.getElementById('totalLikes').textContent = data.twitter.totalStats?.likes || 0;
         document.getElementById('totalFollows').textContent = data.twitter.totalStats?.follows || 0;
+    }
+    
+    if (data.quantum) {
+        document.getElementById('quantumProfiles').textContent = data.quantum.active || 0;
+    }
+}
+
+// === QUANTUM PROFILES MANAGEMENT ===
+
+// Завантаження квантових профілів
+function loadQuantumProfiles() {
+    fetch('/api/quantum/all')
+        .then(response => {
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            const contentType = response.headers.get('content-type');
+            if (!contentType || !contentType.includes('application/json')) {
+                throw new Error('Response is not JSON');
+            }
+            return response.json();
+        })
+        .then(data => {
+            quantumProfiles = data.profiles || data.quantumProfiles || [];
+            renderQuantumProfiles();
+            updateQuantumProfileSelect();
+        })
+        .catch(error => {
+            console.error('Failed to load quantum profiles:', error);
+            quantumProfiles = [];
+            renderQuantumProfiles();
+            showNotification('Failed to load quantum profiles', 'error');
+        });
+}
+
+// Відображення квантових профілів
+function renderQuantumProfiles() {
+    const tbody = document.getElementById('quantumProfilesTable');
+    tbody.innerHTML = '';
+    
+    if (quantumProfiles.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="5" class="px-6 py-4 text-center text-gray-500">
+                    No quantum profiles found. Create your first quantum profile to get started.
+                </td>
+            </tr>
+        `;
+        return;
+    }
+    
+    quantumProfiles.forEach(profile => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td class="px-6 py-4 whitespace-nowrap">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0 h-10 w-10">
+                        <div class="h-10 w-10 rounded-full bg-purple-300 flex items-center justify-center">
+                            <i class="fas fa-atom text-purple-600"></i>
+                        </div>
+                    </div>
+                    <div class="ml-4">
+                        <div class="text-sm font-medium text-gray-900">${profile.profile.name}</div>
+                        <div class="text-sm text-gray-500">${profile.profile.username}</div>
+                    </div>
+                </div>
+            </td>
+            <td class="px-6 py-4 whitespace-nowrap">
+                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                    profile.profile.type === 'desktop' ? 'bg-blue-100 text-blue-800' : 'bg-green-100 text-green-800'
+                }">
+                    ${profile.profile.type}
+                </span>
+            </td>
+            <td class="px-6 py-4 whitespace-nowrap">
+                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                    profile.isActive ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
+                }">
+                    ${profile.isActive ? 'Active' : 'Inactive'}
+                </span>
+            </td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                ${new Date(profile.createdAt).toLocaleDateString()}
+            </td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                ${profile.isActive ? 
+                    `<button onclick="deactivateQuantumProfile('${profile.quantumId}')" class="text-yellow-600 hover:text-yellow-900 mr-3" title="Deactivate">
+                        <i class="fas fa-pause"></i>
+                    </button>` :
+                    `<button onclick="activateQuantumProfile('${profile.quantumId}')" class="text-green-600 hover:text-green-900 mr-3" title="Activate">
+                        <i class="fas fa-play"></i>
+                    </button>`
+                }
+                <button onclick="editQuantumProfile('${profile.quantumId}')" class="text-indigo-600 hover:text-indigo-900 mr-3" title="Edit">
+                    <i class="fas fa-edit"></i>
+                </button>
+                <button onclick="deleteQuantumProfile('${profile.quantumId}')" class="text-red-600 hover:text-red-900" title="Delete">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </td>
+        `;
+        tbody.appendChild(row);
+    });
+}
+
+// Оновлення селекту квантових профілів
+function updateQuantumProfileSelect() {
+    const select = document.getElementById('quantumProfileProxy');
+    select.innerHTML = '<option value="">No Proxy</option>';
+    
+    // Load proxies for the select
+    fetch('/api/proxies')
+        .then(response => response.json())
+        .then(proxies => {
+            proxies.forEach(proxy => {
+                const option = document.createElement('option');
+                option.value = proxy.id;
+                option.textContent = `${proxy.host}:${proxy.port} (${proxy.type})`;
+                select.appendChild(option);
+            });
+        })
+        .catch(error => {
+            console.error('Failed to load proxies for select:', error);
+        });
+}
+
+// Показ модального вікна створення квантового профілю
+function showCreateQuantumProfileModal() {
+    updateQuantumProfileSelect();
+    document.getElementById('createQuantumProfileModal').classList.remove('hidden');
+}
+
+// Приховування модального вікна створення квантового профілю
+function hideCreateQuantumProfileModal() {
+    document.getElementById('createQuantumProfileModal').classList.add('hidden');
+    document.getElementById('quantumProfileForm').reset();
+}
+
+// Створення квантового профілю
+function createQuantumProfile(e) {
+    e.preventDefault();
+    
+    const formData = {
+        profile: {
+            name: document.getElementById('quantumProfileName').value,
+            type: document.getElementById('quantumProfileType').value,
+            username: document.getElementById('quantumProfileUsername').value,
+            password: document.getElementById('quantumProfilePassword').value
+        },
+        proxyId: document.getElementById('quantumProfileProxy').value || null
+    };
+    
+    fetch('/api/quantum/create', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(formData)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showNotification('Quantum profile created successfully!', 'success');
+            hideCreateQuantumProfileModal();
+            loadQuantumProfiles();
+        } else {
+            showNotification(data.message || 'Failed to create quantum profile', 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error creating quantum profile:', error);
+        showNotification('Failed to create quantum profile', 'error');
+    });
+}
+
+// Активація квантового профілю
+function activateQuantumProfile(quantumId) {
+    fetch(`/api/quantum/${quantumId}/activate`, {
+        method: 'POST'
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showNotification('Quantum profile activated successfully!', 'success');
+            loadQuantumProfiles();
+        } else {
+            showNotification(data.message || 'Failed to activate quantum profile', 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error activating quantum profile:', error);
+        showNotification('Failed to activate quantum profile', 'error');
+    });
+}
+
+// Деактивація квантового профілю
+function deactivateQuantumProfile(quantumId) {
+    fetch(`/api/quantum/${quantumId}/deactivate`, {
+        method: 'POST'
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showNotification('Quantum profile deactivated successfully!', 'success');
+            loadQuantumProfiles();
+        } else {
+            showNotification(data.message || 'Failed to deactivate quantum profile', 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error deactivating quantum profile:', error);
+        showNotification('Failed to deactivate quantum profile', 'error');
+    });
+}
+
+// Редагування квантового профілю
+function editQuantumProfile(quantumId) {
+    const profile = quantumProfiles.find(p => p.quantumId === quantumId);
+    if (profile) {
+        // Заповнення форми даними профілю
+        document.getElementById('quantumProfileName').value = profile.profile.name;
+        document.getElementById('quantumProfileType').value = profile.profile.type;
+        document.getElementById('quantumProfileUsername').value = profile.profile.username;
+        
+        showCreateQuantumProfileModal();
+    }
+}
+
+// Видалення квантового профілю
+function deleteQuantumProfile(quantumId) {
+    if (confirm('Are you sure you want to delete this quantum profile? This action cannot be undone.')) {
+        fetch(`/api/quantum/${quantumId}`, {
+            method: 'DELETE'
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showNotification('Quantum profile deleted successfully!', 'success');
+                loadQuantumProfiles();
+            } else {
+                showNotification(data.message || 'Failed to delete quantum profile', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error deleting quantum profile:', error);
+            showNotification('Failed to delete quantum profile', 'error');
+        });
     }
 }
 
@@ -680,4 +995,8 @@ function refreshData() {
 window.editProfile = editProfile;
 window.deleteProfile = deleteProfile;
 window.stopBot = stopBot;
-window.deleteProxy = deleteProxy; 
+window.deleteProxy = deleteProxy;
+window.activateQuantumProfile = activateQuantumProfile;
+window.deactivateQuantumProfile = deactivateQuantumProfile;
+window.editQuantumProfile = editQuantumProfile;
+window.deleteQuantumProfile = deleteQuantumProfile; 

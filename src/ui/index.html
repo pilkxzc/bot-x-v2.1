@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Antidetect Browser - Twitter Bot Control Panel</title>
+    <title>Advanced Antidetect Browser - Professional Dashboard</title>
     <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <style>
@@ -14,8 +14,8 @@
             transition: all 0.3s ease;
         }
         .card-hover:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
         }
         .sidebar {
             transition: all 0.3s ease;
@@ -27,28 +27,262 @@
             display: block;
         }
         .status-indicator {
-            width: 10px;
-            height: 10px;
+            width: 8px;
+            height: 8px;
             border-radius: 50%;
             display: inline-block;
             margin-right: 8px;
         }
-        .status-active {
-            background-color: #10b981;
+        .status-active { background-color: #10b981; }
+        .status-inactive { background-color: #ef4444; }
+        .status-connecting { background-color: #f59e0b; }
+        
+        .browser-window {
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            overflow: hidden;
+            background: white;
         }
-        .status-inactive {
-            background-color: #ef4444;
+        
+        .browser-header {
+            background: #f3f4f6;
+            padding: 8px 12px;
+            border-bottom: 1px solid #e5e7eb;
+            display: flex;
+            align-items: center;
+            gap: 8px;
         }
+        
+        .browser-content {
+            height: 300px;
+            background: #fafafa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #6b7280;
+        }
+        
+        .proxy-badge {
+            background: linear-gradient(45deg, #3b82f6, #1d4ed8);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+        
+        .user-agent-badge {
+            background: linear-gradient(45deg, #10b981, #059669);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+        
+        .modal-content {
+            background-color: white;
+            margin: 5% auto;
+            padding: 0;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 600px;
+        }
+        
+        .control-tab {
+            padding: 12px 16px;
+            border: none;
+            background: none;
+            color: #6b7280;
+            font-weight: 500;
+            border-bottom: 2px solid transparent;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .control-tab:hover {
+            color: #374151;
+        }
+        
+        .control-tab.active {
+            color: #3b82f6;
+            border-bottom-color: #3b82f6;
+        }
+        
+        .control-tab-content {
+            display: none;
+        }
+        
+        .control-tab-content.active {
+            display: block;
+        }
+        
+        .modal-content {
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        
+        .form-group {
+            margin-bottom: 1rem;
+        }
+        
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: #374151;
+        }
+        
+        .form-input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #d1d5db;
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+        }
+        
+        .form-input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(45deg, #3b82f6, #1d4ed8);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+        
+        .btn-secondary {
+            background: #6b7280;
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .btn-danger {
+            background: linear-gradient(45deg, #ef4444, #dc2626);
+            color: white;
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 0.375rem;
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .btn-success {
+            background: linear-gradient(45deg, #10b981, #059669);
+            color: white;
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 0.375rem;
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .bulk-tab-content {
+            display: none;
+        }
+        
+        .bulk-tab-content.active {
+            display: block;
+        }
+        
+        .bulk-tab-btn {
+            transition: all 0.2s;
+        }
+        
+        .bulk-tab-btn.active {
+            background: #3b82f6 !important;
+            color: white !important;
+        }
+        
+        .bulk-tab-btn:not(.active) {
+            background: #e5e7eb !important;
+            color: #374151 !important;
+        }
+        
+        .bulk-tab-btn:not(.active):hover {
+            background: #d1d5db !important;
+        }
+        
+        .checkbox-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .checkbox-wrapper input[type="checkbox"] {
+            width: 1rem;
+            height: 1rem;
+            border-radius: 0.25rem;
+            border: 1px solid #d1d5db;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+        
+        .btn-sm {
+            padding: 0.375rem 0.75rem;
+            font-size: 0.75rem;
+        }
+        
+        .btn-xs {
+            padding: 0.25rem 0.5rem;
+            font-size: 0.75rem;
+        }
+        
+        .status-badge {
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.375rem;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        
+        .status-working { background: #fef3c7; color: #92400e; }
+        .status-success { background: #d1fae5; color: #065f46; }
+        .status-error { background: #fee2e2; color: #991b1b; }
+        .status-warning { background: #fef3c7; color: #92400e; }
     </style>
 </head>
-<body class="bg-gray-100">
+<body class="bg-gray-50">
     <!-- Header -->
     <header class="gradient-bg text-white shadow-lg">
         <div class="container mx-auto px-6 py-4">
             <div class="flex items-center justify-between">
                 <div class="flex items-center">
                     <i class="fas fa-shield-alt text-2xl mr-3"></i>
-                    <h1 class="text-2xl font-bold">Antidetect Browser</h1>
+                    <h1 class="text-2xl font-bold">Advanced Antidetect Browser</h1>
                 </div>
                 <div class="flex items-center space-x-4">
                     <div class="flex items-center">
@@ -66,7 +300,7 @@
     <!-- Main Content -->
     <div class="container mx-auto px-6 py-8">
         <!-- Stats Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-6 mb-8">
             <div class="bg-white rounded-lg shadow-md p-6 card-hover">
                 <div class="flex items-center">
                     <div class="p-3 rounded-full bg-blue-100 text-blue-600">
@@ -106,6 +340,18 @@
             <div class="bg-white rounded-lg shadow-md p-6 card-hover">
                 <div class="flex items-center">
                     <div class="p-3 rounded-full bg-purple-100 text-purple-600">
+                        <i class="fas fa-atom text-xl"></i>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-sm font-medium text-gray-600">Quantum Profiles</p>
+                        <p class="text-2xl font-semibold text-gray-900" id="quantumProfiles">0</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-lg shadow-md p-6 card-hover">
+                <div class="flex items-center">
+                    <div class="p-3 rounded-full bg-indigo-100 text-indigo-600">
                         <i class="fas fa-user-plus text-xl"></i>
                     </div>
                     <div class="ml-4">
@@ -120,14 +366,20 @@
         <div class="bg-white rounded-lg shadow-md mb-8">
             <div class="border-b border-gray-200">
                 <nav class="flex space-x-8 px-6">
-                    <button class="tab-btn active py-4 px-1 border-b-2 border-blue-500 text-blue-600 font-medium" data-tab="profiles">
+                    <button class="tab-btn active py-4 px-1 border-b-2 border-blue-500 text-blue-600 font-medium" data-tab="browsers">
+                        <i class="fas fa-globe mr-2"></i>Browsers
+                    </button>
+                    <button class="tab-btn py-4 px-1 border-b-2 border-transparent text-gray-500 hover:text-gray-700 font-medium" data-tab="profiles">
                         <i class="fas fa-users mr-2"></i>Profiles
                     </button>
-                    <button class="tab-btn py-4 px-1 border-b-2 border-transparent text-gray-500 hover:text-gray-700 font-medium" data-tab="twitter">
-                        <i class="fab fa-twitter mr-2"></i>Twitter Bot
+                    <button class="tab-btn py-4 px-1 border-b-2 border-transparent text-gray-500 hover:text-gray-700 font-medium" data-tab="quantum">
+                        <i class="fas fa-atom mr-2"></i>Quantum Profiles
                     </button>
                     <button class="tab-btn py-4 px-1 border-b-2 border-transparent text-gray-500 hover:text-gray-700 font-medium" data-tab="proxies">
                         <i class="fas fa-network-wired mr-2"></i>Proxies
+                    </button>
+                    <button class="tab-btn py-4 px-1 border-b-2 border-transparent text-gray-500 hover:text-gray-700 font-medium" data-tab="twitter">
+                        <i class="fab fa-twitter mr-2"></i>Twitter Bot
                     </button>
                     <button class="tab-btn py-4 px-1 border-b-2 border-transparent text-gray-500 hover:text-gray-700 font-medium" data-tab="logs">
                         <i class="fas fa-list-alt mr-2"></i>Logs
@@ -138,13 +390,86 @@
 
         <!-- Tab Content -->
         <div id="tabContent">
+            <!-- Browsers Tab -->
+            <div id="browsers" class="tab-content active">
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-xl font-semibold text-gray-900">Browser Management</h2>
+                        <button id="createBrowserBtn" class="btn-primary">
+                            <i class="fas fa-plus mr-2"></i>Create Browser
+                        </button>
+                    </div>
+                    
+                    <div id="browsersGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <!-- Browsers will be loaded here -->
+                    </div>
+                </div>
+            </div>
+
             <!-- Profiles Tab -->
-            <div id="profiles" class="tab-content active">
+            <div id="profiles" class="tab-content">
                 <div class="bg-white rounded-lg shadow-md p-6">
                     <div class="flex justify-between items-center mb-6">
                         <h2 class="text-xl font-semibold text-gray-900">Browser Profiles</h2>
-                        <button id="createProfileBtn" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors">
-                            <i class="fas fa-plus mr-2"></i>Create Profile
+                        <div class="flex space-x-3">
+                            <button id="bulkCreateProfilesBtn" class="btn-secondary">
+                                <i class="fas fa-layer-group mr-2"></i>Bulk Create
+                            </button>
+                            <button id="importProfilesBtn" class="btn-secondary">
+                                <i class="fas fa-file-import mr-2"></i>Import
+                            </button>
+                            <button id="exportProfilesBtn" class="btn-secondary">
+                                <i class="fas fa-file-export mr-2"></i>Export
+                            </button>
+                            <button id="createProfileBtn" class="btn-primary">
+                                <i class="fas fa-plus mr-2"></i>Create Profile
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        <input type="checkbox" id="selectAllProfiles" class="mr-2">
+                                        Name
+                                    </th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">User Agent</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="profilesTable" class="bg-white divide-y divide-gray-200">
+                                <!-- Profiles will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="mt-4 flex justify-between items-center">
+                        <div class="text-sm text-gray-500">
+                            <span id="selectedProfilesCount">0</span> profiles selected
+                        </div>
+                        <div class="flex space-x-2">
+                            <button id="bulkDeleteProfilesBtn" class="btn-danger" disabled>
+                                <i class="fas fa-trash mr-2"></i>Delete Selected
+                            </button>
+                            <button id="bulkCloneProfilesBtn" class="btn-secondary" disabled>
+                                <i class="fas fa-copy mr-2"></i>Clone Selected
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quantum Profiles Tab -->
+            <div id="quantum" class="tab-content">
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-xl font-semibold text-gray-900">Quantum Profiles</h2>
+                        <button id="createQuantumProfileBtn" class="btn-primary">
+                            <i class="fas fa-plus mr-2"></i>Create Quantum Profile
                         </button>
                     </div>
                     
@@ -159,10 +484,76 @@
                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
                                 </tr>
                             </thead>
-                            <tbody id="profilesTable" class="bg-white divide-y divide-gray-200">
-                                <!-- Profiles will be loaded here -->
+                            <tbody id="quantumProfilesTable" class="bg-white divide-y divide-gray-200">
+                                <!-- Quantum profiles will be loaded here -->
                             </tbody>
                         </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Proxies Tab -->
+            <div id="proxies" class="tab-content">
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-xl font-semibold text-gray-900">Proxy Management</h2>
+                        <div class="flex space-x-3">
+                            <button id="bulkAddProxiesBtn" class="btn-secondary">
+                                <i class="fas fa-layer-group mr-2"></i>Bulk Add
+                            </button>
+                            <button id="importProxiesBtn" class="btn-secondary">
+                                <i class="fas fa-file-import mr-2"></i>Import
+                            </button>
+                            <button id="exportProxiesBtn" class="btn-secondary">
+                                <i class="fas fa-file-export mr-2"></i>Export
+                            </button>
+                            <button id="testAllProxiesBtn" class="btn-secondary">
+                                <i class="fas fa-vial mr-2"></i>Test All
+                            </button>
+                            <button id="cleanupProxiesBtn" class="btn-secondary">
+                                <i class="fas fa-broom mr-2"></i>Cleanup
+                            </button>
+                            <button id="addProxyBtn" class="btn-primary">
+                                <i class="fas fa-plus mr-2"></i>Add Proxy
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        <input type="checkbox" id="selectAllProxies" class="mr-2">
+                                        Host
+                                    </th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Port</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="proxiesTable" class="bg-white divide-y divide-gray-200">
+                                <!-- Proxies will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="mt-4 flex justify-between items-center">
+                        <div class="text-sm text-gray-500">
+                            <span id="selectedProxiesCount">0</span> proxies selected
+                        </div>
+                        <div class="flex space-x-2">
+                            <button id="deleteAllProxiesBtn" class="btn-danger">
+                                <i class="fas fa-trash-alt mr-2"></i>Delete All
+                            </button>
+                            <button id="bulkDeleteProxiesBtn" class="btn-danger" disabled>
+                                <i class="fas fa-trash mr-2"></i>Delete Selected
+                            </button>
+                            <button id="bulkTestProxiesBtn" class="btn-secondary" disabled>
+                                <i class="fas fa-vial mr-2"></i>Test Selected
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -176,15 +567,15 @@
                         
                         <form id="botForm" class="space-y-4">
                             <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-2">Profile</label>
-                                <select id="botProfile" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <label class="form-label">Profile</label>
+                                <select id="botProfile" class="form-input">
                                     <option value="">Select Profile</option>
                                 </select>
                             </div>
                             
                             <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-2">Action Type</label>
-                                <select id="actionType" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <label class="form-label">Action Type</label>
+                                <select id="actionType" class="form-input">
                                     <option value="like">Like Tweet</option>
                                     <option value="follow">Follow User</option>
                                     <option value="retweet">Retweet</option>
@@ -197,7 +588,7 @@
                                 <!-- Dynamic parameters will be loaded here -->
                             </div>
                             
-                            <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg transition-colors">
+                            <button type="submit" class="btn-success w-full">
                                 <i class="fas fa-play mr-2"></i>Start Bot
                             </button>
                         </form>
@@ -214,41 +605,12 @@
                 </div>
             </div>
 
-            <!-- Proxies Tab -->
-            <div id="proxies" class="tab-content">
-                <div class="bg-white rounded-lg shadow-md p-6">
-                    <div class="flex justify-between items-center mb-6">
-                        <h2 class="text-xl font-semibold text-gray-900">Proxy Management</h2>
-                        <button id="addProxyBtn" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors">
-                            <i class="fas fa-plus mr-2"></i>Add Proxy
-                        </button>
-                    </div>
-                    
-                    <div class="overflow-x-auto">
-                        <table class="min-w-full divide-y divide-gray-200">
-                            <thead class="bg-gray-50">
-                                <tr>
-                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Host</th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Port</th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody id="proxiesTable" class="bg-white divide-y divide-gray-200">
-                                <!-- Proxies will be loaded here -->
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-
             <!-- Logs Tab -->
             <div id="logs" class="tab-content">
                 <div class="bg-white rounded-lg shadow-md p-6">
                     <div class="flex justify-between items-center mb-6">
                         <h2 class="text-xl font-semibold text-gray-900">System Logs</h2>
-                        <button id="clearLogsBtn" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg transition-colors">
+                        <button id="clearLogsBtn" class="btn-danger">
                             <i class="fas fa-trash mr-2"></i>Clear Logs
                         </button>
                     </div>
@@ -261,97 +623,300 @@
         </div>
     </div>
 
-    <!-- Modals -->
-    <!-- Create Profile Modal -->
-    <div id="createProfileModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden z-50">
-        <div class="flex items-center justify-center min-h-screen p-4">
-            <div class="bg-white rounded-lg shadow-xl max-w-md w-full">
-                <div class="flex justify-between items-center p-6 border-b">
-                    <h3 class="text-lg font-semibold text-gray-900">Create New Profile</h3>
-                    <button id="closeProfileModal" class="text-gray-400 hover:text-gray-600">
-                        <i class="fas fa-times"></i>
-                    </button>
+    <!-- Create Browser Modal -->
+    <div id="createBrowserModal" class="modal">
+        <div class="modal-content">
+            <div class="flex justify-between items-center p-6 border-b">
+                <h3 class="text-lg font-semibold text-gray-900">Create New Browser</h3>
+                <button id="closeBrowserModal" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <form id="browserForm" class="p-6 space-y-4">
+                <div class="form-group">
+                    <label class="form-label">Profile</label>
+                    <select id="browserProfile" class="form-input" required>
+                        <option value="">Select Profile</option>
+                    </select>
                 </div>
                 
-                <form id="profileForm" class="p-6 space-y-4">
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">Profile Name</label>
-                        <input type="text" id="profileName" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                <div class="form-group">
+                    <label class="form-label">Proxy (Optional)</label>
+                    <select id="browserProxy" class="form-input">
+                        <option value="">No Proxy</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">User Agent (Optional)</label>
+                    <input type="text" id="browserUserAgent" class="form-input" placeholder="Custom User Agent">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Viewport</label>
+                    <div class="grid grid-cols-2 gap-4">
+                        <input type="number" id="browserWidth" class="form-input" placeholder="Width" value="1920">
+                        <input type="number" id="browserHeight" class="form-input" placeholder="Height" value="1080">
                     </div>
-                    
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">Type</label>
-                        <select id="profileType" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
-                            <option value="desktop">Desktop</option>
-                            <option value="mobile">Mobile</option>
-                        </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Additional Settings</label>
+                    <div class="space-y-2">
+                        <label class="flex items-center">
+                            <input type="checkbox" id="browserHeadless" class="mr-2">
+                            <span class="text-sm">Headless Mode</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="checkbox" id="browserIncognito" class="mr-2">
+                            <span class="text-sm">Incognito Mode</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="checkbox" id="browserAntiDetect" class="mr-2" checked>
+                            <span class="text-sm">Anti-Detection</span>
+                        </label>
                     </div>
-                    
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">Username</label>
-                        <input type="text" id="profileUsername" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" required>
-                    </div>
-                    
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">Password</label>
-                        <input type="password" id="profilePassword" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" required>
-                    </div>
-                    
-                    <div class="flex justify-end space-x-3 pt-4">
-                        <button type="button" id="cancelProfile" class="px-4 py-2 text-gray-600 hover:text-gray-800">Cancel</button>
-                        <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">Create</button>
-                    </div>
-                </form>
+                </div>
+                
+                <div class="flex justify-end space-x-3 pt-4">
+                    <button type="button" id="cancelBrowser" class="btn-secondary">Cancel</button>
+                    <button type="submit" class="btn-primary">Create Browser</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Create Profile Modal -->
+    <div id="createProfileModal" class="modal">
+        <div class="modal-content">
+            <div class="flex justify-between items-center p-6 border-b">
+                <h3 class="text-lg font-semibold text-gray-900">Create New Profile</h3>
+                <button id="closeProfileModal" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-times"></i>
+                </button>
             </div>
+            
+            <form id="profileForm" class="p-6 space-y-4">
+                <div class="form-group">
+                    <label class="form-label">Profile Name</label>
+                    <input type="text" id="profileName" class="form-input" required>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Type</label>
+                    <select id="profileType" class="form-input">
+                        <option value="desktop">Desktop</option>
+                        <option value="mobile">Mobile</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Username</label>
+                    <input type="text" id="profileUsername" class="form-input" autocomplete="username" required>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    <input type="password" id="profilePassword" class="form-input" autocomplete="new-password" required>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">User Agent (Optional)</label>
+                    <input type="text" id="profileUserAgent" class="form-input" placeholder="Custom User Agent">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Platform</label>
+                    <select id="profilePlatform" class="form-input">
+                        <option value="windows">Windows</option>
+                        <option value="macos">macOS</option>
+                        <option value="linux">Linux</option>
+                        <option value="android">Android</option>
+                        <option value="ios">iOS</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Language</label>
+                    <select id="profileLanguage" class="form-input">
+                        <option value="en-US">English (US)</option>
+                        <option value="en-GB">English (UK)</option>
+                        <option value="uk-UA">Ukrainian</option>
+                        <option value="ru-RU">Russian</option>
+                        <option value="de-DE">German</option>
+                        <option value="fr-FR">French</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Timezone</label>
+                    <select id="profileTimezone" class="form-input">
+                        <option value="America/New_York">Eastern Time</option>
+                        <option value="America/Chicago">Central Time</option>
+                        <option value="America/Denver">Mountain Time</option>
+                        <option value="America/Los_Angeles">Pacific Time</option>
+                        <option value="Europe/London">London</option>
+                        <option value="Europe/Paris">Paris</option>
+                        <option value="Europe/Kiev">Kiev</option>
+                        <option value="Europe/Moscow">Moscow</option>
+                    </select>
+                </div>
+                
+                <div class="flex justify-end space-x-3 pt-4">
+                    <button type="button" id="cancelProfile" class="btn-secondary">Cancel</button>
+                    <button type="submit" class="btn-primary">Create Profile</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Create Quantum Profile Modal -->
+    <div id="createQuantumProfileModal" class="modal">
+        <div class="modal-content">
+            <div class="flex justify-between items-center p-6 border-b">
+                <h3 class="text-lg font-semibold text-gray-900">Create Quantum Profile</h3>
+                <button id="closeQuantumProfileModal" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <form id="quantumProfileForm" class="p-6 space-y-4">
+                <div class="form-group">
+                    <label class="form-label">Profile Name</label>
+                    <input type="text" id="quantumProfileName" class="form-input" required>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Type</label>
+                    <select id="quantumProfileType" class="form-input">
+                        <option value="desktop">Desktop</option>
+                        <option value="mobile">Mobile</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Username</label>
+                    <input type="text" id="quantumProfileUsername" class="form-input" autocomplete="username" required>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    <input type="password" id="quantumProfilePassword" class="form-input" autocomplete="new-password" required>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Proxy (Optional)</label>
+                    <select id="quantumProfileProxy" class="form-input">
+                        <option value="">No Proxy</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Platform</label>
+                    <select id="quantumProfilePlatform" class="form-input">
+                        <option value="windows">Windows</option>
+                        <option value="macos">macOS</option>
+                        <option value="linux">Linux</option>
+                        <option value="android">Android</option>
+                        <option value="ios">iOS</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Language</label>
+                    <select id="quantumProfileLanguage" class="form-input">
+                        <option value="en-US">English (US)</option>
+                        <option value="en-GB">English (UK)</option>
+                        <option value="uk-UA">Ukrainian</option>
+                        <option value="ru-RU">Russian</option>
+                        <option value="de-DE">German</option>
+                        <option value="fr-FR">French</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Timezone</label>
+                    <select id="quantumProfileTimezone" class="form-input">
+                        <option value="America/New_York">Eastern Time</option>
+                        <option value="America/Chicago">Central Time</option>
+                        <option value="America/Denver">Mountain Time</option>
+                        <option value="America/Los_Angeles">Pacific Time</option>
+                        <option value="Europe/London">London</option>
+                        <option value="Europe/Paris">Paris</option>
+                        <option value="Europe/Kiev">Kiev</option>
+                        <option value="Europe/Moscow">Moscow</option>
+                    </select>
+                </div>
+                
+                <div class="flex justify-end space-x-3 pt-4">
+                    <button type="button" id="cancelQuantumProfile" class="btn-secondary">Cancel</button>
+                    <button type="submit" class="btn-primary">Create Quantum Profile</button>
+                </div>
+            </form>
         </div>
     </div>
 
     <!-- Add Proxy Modal -->
-    <div id="addProxyModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden z-50">
-        <div class="flex items-center justify-center min-h-screen p-4">
-            <div class="bg-white rounded-lg shadow-xl max-w-md w-full">
-                <div class="flex justify-between items-center p-6 border-b">
-                    <h3 class="text-lg font-semibold text-gray-900">Add Proxy</h3>
-                    <button id="closeProxyModal" class="text-gray-400 hover:text-gray-600">
-                        <i class="fas fa-times"></i>
-                    </button>
+    <div id="addProxyModal" class="modal">
+        <div class="modal-content">
+            <div class="flex justify-between items-center p-6 border-b">
+                <h3 class="text-lg font-semibold text-gray-900">Add Proxy</h3>
+                <button id="closeProxyModal" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <form id="proxyForm" class="p-6 space-y-4">
+                <div class="form-group">
+                    <label class="form-label">Host</label>
+                    <input type="text" id="proxyHost" class="form-input" required>
                 </div>
                 
-                <form id="proxyForm" class="p-6 space-y-4">
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">Host</label>
-                        <input type="text" id="proxyHost" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" required>
-                    </div>
-                    
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">Port</label>
-                        <input type="number" id="proxyPort" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" required>
-                    </div>
-                    
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">Type</label>
-                        <select id="proxyType" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
-                            <option value="http">HTTP</option>
-                            <option value="socks5">SOCKS5</option>
-                        </select>
-                    </div>
-                    
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">Username (optional)</label>
-                        <input type="text" id="proxyUsername" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
-                    </div>
-                    
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">Password (optional)</label>
-                        <input type="password" id="proxyPassword" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
-                    </div>
-                    
-                    <div class="flex justify-end space-x-3 pt-4">
-                        <button type="button" id="cancelProxy" class="px-4 py-2 text-gray-600 hover:text-gray-800">Cancel</button>
-                        <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">Add</button>
-                    </div>
-                </form>
-            </div>
+                <div class="form-group">
+                    <label class="form-label">Port</label>
+                    <input type="number" id="proxyPort" class="form-input" required>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Type</label>
+                    <select id="proxyType" class="form-input">
+                        <option value="http">HTTP</option>
+                        <option value="https">HTTPS</option>
+                        <option value="socks4">SOCKS4</option>
+                        <option value="socks5">SOCKS5</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Username (optional)</label>
+                    <input type="text" id="proxyUsername" class="form-input">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Password (optional)</label>
+                    <input type="password" id="proxyPassword" class="form-input">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Country</label>
+                    <select id="proxyCountry" class="form-input">
+                        <option value="us">United States</option>
+                        <option value="uk">United Kingdom</option>
+                        <option value="ua">Ukraine</option>
+                        <option value="ru">Russia</option>
+                        <option value="de">Germany</option>
+                        <option value="fr">France</option>
+                        <option value="ca">Canada</option>
+                        <option value="au">Australia</option>
+                    </select>
+                </div>
+                
+                <div class="flex justify-end space-x-3 pt-4">
+                    <button type="button" id="cancelProxy" class="btn-secondary">Cancel</button>
+                    <button type="submit" class="btn-primary">Add Proxy</button>
+                </div>
+            </form>
         </div>
     </div>
 

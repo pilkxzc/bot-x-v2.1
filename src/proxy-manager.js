@@ -233,6 +233,20 @@ class ProxyManager {
         return { id: proxyId };
     }
 
+    // Видалення всіх проксі
+    async deleteAllProxies() {
+        const proxyCount = this.proxies.size;
+        if (proxyCount === 0) {
+            return { deleted: 0, message: 'No proxies to delete' };
+        }
+
+        this.proxies.clear();
+        await this.saveProxies();
+        
+        console.log(`🗑️ All ${proxyCount} proxies deleted`);
+        return { deleted: proxyCount, message: `Successfully deleted ${proxyCount} proxies` };
+    }
+
     // Отримання статистики проксі
     getStats() {
         const proxies = this.getAllProxies();

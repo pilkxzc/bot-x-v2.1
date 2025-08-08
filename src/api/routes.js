@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const logger = require('../utils/logger');
+const quantumRoutes = require('./quantum-routes');
 
 // Middleware для обробки помилок
 const errorHandler = (err, req, res, next) => {
@@ -432,10 +433,12 @@ router.get('/stats', async (req, res, next) => {
     try {
         const browserManager = req.app.locals.browserManager;
         const twitterBot = req.app.locals.twitterBot;
+        const quantumProfileManager = req.app.locals.quantumProfileManager;
         
         const stats = {
             browser: browserManager.getStats(),
             twitter: twitterBot.getStats(),
+            quantum: quantumProfileManager.getQuantumProfilesStats(),
             timestamp: new Date().toISOString()
         };
         
@@ -453,6 +456,22 @@ router.get('/health', (req, res) => {
         uptime: process.uptime()
     });
 });
+
+// Server status
+router.get('/status', (req, res) => {
+    const browserManager = req.app.locals.browserManager;
+    const twitterBot = req.app.locals.twitterBot;
+    
+    res.json({
+        status: 'running',
+        uptime: process.uptime(),
+        activeProfiles: browserManager.getActiveProfiles().length,
+        activeSessions: twitterBot.getActiveSessions().length
+    });
+});
+
+// Квантові профілі API
+router.use('/quantum', quantumRoutes);
 
 // Обробка помилок
 router.use(errorHandler);
